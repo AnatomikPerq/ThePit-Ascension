@@ -16,6 +16,11 @@ func before_test() -> void:
 	# distance-scaled assertion below would then be measuring a kill on the far
 	# side of the map.
 	Fx.listener_position = Vector2.ZERO
+	# And these are the player's own settings, read off this machine's disk at
+	# startup. A suite that measures a shake must not depend on whether the
+	# developer running it happens to have turned shake down.
+	Fx.shake_scale = 1.0
+	Fx.flash_scale = 1.0
 
 
 func after_test() -> void:

@@ -17,6 +17,9 @@ extends Node2D
 ##
 ## Not headless — it needs a real renderer to produce an image.
 
+## Captures go through here because the project renders 2D in HDR: the raw
+## viewport image is linear light, not what the window shows.
+const Capture := preload("res://tools/lib/capture.gd")
 const SEED: int = 20260728
 
 const ENTITIES: Array = [
@@ -122,7 +125,7 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await Capture.grab(self)
 	var err := img.save_png(_out_path)
 	if err != OK:
 		push_error("visual_check: could not write %s (error %d)" % [_out_path, err])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StructureDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/structure_def.gd" id="1_script"]
+
+[resource]
+resource_name = "bridge"
+script = ExtResource("1_script")
+id = &"bridge"
+layout = "...####.....#####.....####.
+###########.....###########
+...........#####...........
+.....####.........####.....
+.####......#####......####."
+row_height = 120.0
+mirrorable = true

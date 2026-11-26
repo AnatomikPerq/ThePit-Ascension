@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://src/entities/enemy_combat.gd" id="3_combat"]
 [ext_resource type="Resource" path="res://data/enemies/bat.tres" id="4_stats"]
+[ext_resource type="Material" path="res://assets/shaders/glow_red.tres" id="90_glow"]
 [sub_resource type="Animation" id="Animation_flap"]
 resource_name = "flap"
 length = 0.5236
@@ -45,6 +46,8 @@ properties/1/replication_mode = 2
 script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+material = ExtResource("90_glow")
+instance_shader_parameters/boost = 2.6
 scale = Vector2(2, 2)
 texture = ExtResource("2_tex")
 

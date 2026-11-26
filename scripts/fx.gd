@@ -16,6 +16,14 @@ extends Node
 ## says so once here rather than being asked to prove it at each call site.
 var enabled: bool = true
 
+## How much of the authored shake and of the authored screen flash this
+## machine's player wants, 0..1. `Settings` writes them; nothing else should.
+## They are plain numbers here rather than a read of that autoload so that Fx
+## depends on nobody: a suite, a probe and a dedicated server all get 1.0 by
+## saying nothing.
+var shake_scale: float = 1.0
+var flash_scale: float = 1.0
+
 var _trauma: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -76,7 +84,7 @@ func _process(delta: float) -> void:
 func shake(amount: float) -> void:
 	if not enabled:
 		return
-	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+	_trauma = clampf(_trauma + amount * shake_scale, 0.0, 1.0)
 
 
 func get_shake_offset() -> Vector2:
@@ -112,6 +120,7 @@ func shake_from(pos: Vector2, amount: float, range_px: float) -> void:
 ## for the one player who set a bomb off with their own body. Everybody else gets
 ## the wash, which covers the frame and does not care where it came from.
 func screen_flash(strength: float, world_pos: Vector2, close: bool = false) -> void:
+	strength *= flash_scale
 	if not enabled or strength <= 0.0:
 		return
 	var flasher := get_tree().get_first_node_in_group(FxBlastFlash.GROUP) as FxBlastFlash

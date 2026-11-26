@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/emissive.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/key_color = Color(0.902, 0.553, 0.039, 1)
+shader_parameter/key_color_b = Color(0.867, 0.6, 0.992, 1)
+shader_parameter/key_color_c = Color(1, 1, 1, 1)
+shader_parameter/tolerance = 0.09
+shader_parameter/strength = 5.0

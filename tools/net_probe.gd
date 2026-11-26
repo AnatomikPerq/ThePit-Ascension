@@ -22,6 +22,10 @@ extends Node
 ##                   box, and a client's strike costs the host a heart
 ##   revive        — the client runs out of hearts, its body stays in the world,
 ##                   the host pays one of its own to stand it back up
+##   oil           — the host drops two canisters: one heals the HOST, who is
+##                   a heart down from the pick-up; one pays the CLIENT score,
+##                   because Tessa has no heart missing — and each decision is
+##                   made on the machine whose avatar it is
 ##   destruction   — the host sets off a real bomb against one platform and the
 ##                   CLIENT loses that platform and keeps a distant one
 
@@ -138,6 +142,7 @@ func _run_host() -> void:
 	Net.restart_session()
 	await _probe_race(await _probe_restart(old_seed))
 	await _probe_revive()
+	await _probe_oil()
 	await _probe_destruction()
 
 	# Hold the session open until the client has finished its checks. Quitting
@@ -200,6 +205,7 @@ func _run_client() -> void:
 	_client_checkpoint.rpc_id(1)
 	await _probe_race(await _probe_restart(old_seed))
 	await _probe_revive()
+	await _probe_oil()
 	await _probe_destruction()
 	_client_blast_checkpoint.rpc_id(1)
 	# Let the packet actually leave. An RPC is queued, not sent, and quit() can
@@ -336,6 +342,83 @@ func _probe_revive() -> void:
 		await get_tree().physics_frame
 	_expect_eq("body_stood_up", other.is_downed, false)
 	_expect_eq("paid_exactly_one_heart", mine.health, before - 1)
+
+
+## Oil over the wire. Three machines' worth of opinion meet in one pick-up: the
+## authority moves the canister and sees who touched it, the spawner mirrors it,
+## and the HEART belongs to the machine steering the avatar that took it.
+##
+## Straight after the revive stage on purpose, because that stage leaves exactly
+## the two cases there are: the host is a heart down from paying for the pick-up,
+## and the client is Tessa standing on her one and only heart. So the same
+## canister must be a heart on one machine and score on the other — and the
+## client's score has to arrive on the HOST, because the client asks for it.
+##
+## The host hides whichever avatar the canister is NOT meant for from its reach
+## while it is being taken. They are standing 40 px apart after the revive, the
+## reach is wider than that, and "whoever the physics server lists first" is not
+## a result worth printing.
+func _probe_oil() -> void:
+	var world := get_tree().current_scene
+	if world == null or world.name != "World":
+		_failures.append("%s: no world to drop oil in" % _role)
+		return
+	var pickups := world.get_node_or_null("Pickups") as DropDirector
+	var mine: CharacterBody2D = world.players.get(Game.local_peer_id)
+	var other: CharacterBody2D = null
+	for peer_id in world.players:
+		if peer_id != Game.local_peer_id:
+			other = world.players[peer_id]
+	if pickups == null or not is_instance_valid(mine) or not is_instance_valid(other):
+		_failures.append("%s: oil stage is missing its director or an avatar" % _role)
+		return
+
+	if _role == "client":
+		var score_before: int = Game.local_run().score
+		var seen := false
+		var paid := false
+		for i in 3600:
+			await get_tree().physics_frame
+			if pickups.alive() > 0:
+				seen = true
+			if Game.local_run().score == score_before + int(mine.OIL_SCORE):
+				paid = true
+			if seen and paid and pickups.alive() == 0:
+				break
+		_expect_eq("oil_mirrored_to_client", seen, true)
+		_expect_eq("oil_paid_score_on_own_machine", paid, true)
+		_expect_eq("oil_left_tessa_on_one_heart", mine.health, 1)
+		_expect_eq("oil_gone_on_client", pickups.alive(), 0)
+		return
+
+	# Host. First canister: for the host itself, who is missing a heart.
+	var hearts_before: int = mine.health
+	other.collision_layer = Layers.NONE
+	var first := pickups.drop(mine.global_position + Vector2(0, -10)) as CharacterBody2D
+	first.velocity = Vector2.ZERO # straight down, not wherever the pop drifts
+	for i in 300:
+		await get_tree().physics_frame
+		if mine.health != hearts_before:
+			break
+	other.collision_layer = Layers.PLAYER
+	_expect_eq("oil_gave_the_host_a_heart", mine.health, hearts_before + 1)
+
+	# Second canister: for the client, who has nothing to heal. The decision is
+	# made over there, and the score it asks for has to land here.
+	var paid_before: int = Game.run_of(other.peer_id).score
+	mine.collision_layer = Layers.NONE
+	var second := pickups.drop(other.global_position + Vector2(0, -10)) as CharacterBody2D
+	second.velocity = Vector2.ZERO
+	for i in 600:
+		await get_tree().physics_frame
+		if Game.run_of(other.peer_id).score != paid_before:
+			break
+	mine.collision_layer = Layers.PLAYER
+	_expect_eq("oil_paid_the_client_score",
+		Game.run_of(other.peer_id).score, paid_before + int(other.OIL_SCORE))
+	for i in 30:
+		await get_tree().physics_frame
+	_expect_eq("oil_gone_on_host", pickups.alive(), 0)
 
 
 ## Destruction over the wire — the one thing about the world that changes after

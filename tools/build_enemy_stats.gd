@@ -13,18 +13,19 @@ extends SceneTree
 
 const OUT_DIR := "res://data/enemies/"
 
-# key: score, colour, requires_dash, rebound, stomp sound
+# key: score, colour, requires_dash, rebound, stomp sound, oil chance
 const ENEMIES: Dictionary = {
 	# Converts into a platform. Its own death reaction plays the petrification
 	# thud, so the shared stomp sound is left empty.
-	"golem": [50, Color(0.75, 0.72, 0.62), false, -600.0, ""],
+	"golem": [50, Color(0.75, 0.72, 0.62), false, -600.0, "", 0.05],
 	# Converts into a trampoline. Silent on stomp, as it always was.
-	"slime": [75, Color(0.35, 0.90, 0.40), false, -700.0, ""],
+	"slime": [75, Color(0.35, 0.90, 0.40), false, -700.0, "", 0.05],
 	# A plain jump on the head kills these two; only the spitter still demands a
-	# dash and punishes a landing without one.
-	"pursuer": [150, Color(0.95, 0.35, 0.35), false, -900.0, "stomp"],
-	"bat": [125, Color(0.75, 0.40, 0.95), false, -900.0, "stomp"],
-	"spitter": [150, Color(0.50, 0.95, 0.30), true, -900.0, "stomp"],
+	# dash and punishes a landing without one. The three that have to be fought
+	# are the three worth fighting for oil: the two above mostly leave scenery.
+	"pursuer": [150, Color(0.95, 0.35, 0.35), false, -900.0, "stomp", 0.25],
+	"bat": [125, Color(0.75, 0.40, 0.95), false, -900.0, "stomp", 0.2],
+	"spitter": [150, Color(0.50, 0.95, 0.30), true, -900.0, "stomp", 0.3],
 }
 
 
@@ -39,6 +40,7 @@ func _initialize() -> void:
 		stats.requires_dash_to_stomp = bool(e[2])
 		stats.stomp_rebound = float(e[3])
 		stats.stomp_sound = StringName(e[4])
+		stats.oil_chance = float(e[5])
 		var path := OUT_DIR + key + ".tres"
 		var err := ResourceSaver.save(stats, path)
 		if err != OK:

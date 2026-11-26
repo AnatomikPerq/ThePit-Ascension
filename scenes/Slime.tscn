@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://src/entities/enemy_combat.gd" id="3_combat"]
 [ext_resource type="Resource" path="res://data/enemies/slime.tres" id="4_stats"]
+[ext_resource type="Material" path="res://assets/shaders/glow_red.tres" id="90_glow"]
 [sub_resource type="RectangleShape2D" id="Shape_Damage"]
 size = Vector2(60, 38)
 
@@ -23,6 +24,7 @@ properties/1/replication_mode = 2
 script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=978169656]
+material = ExtResource("90_glow")
 scale = Vector2(2, 2)
 texture = ExtResource("2_tex")
 

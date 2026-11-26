@@ -1,12 +1,23 @@
 [gd_resource type="SpriteFrames" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_standing_1.png" id="1_nmm6e"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_aiming_1.png" id="1_3amsn"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_attacking_1.png" id="2_ls2gf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_died.png" id="3_k4e0y"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_falling_1.png" id="4_534rl"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_jumping_1.png" id="5_xu44j"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_running_1.png" id="6_gj0xx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_running_2.png" id="7_7caj7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_running_3.png" id="8_42ddo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_shooting_1.png" id="9_qy44a"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_shooting_2.png" id="10_7er6w"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_standing_1.png" id="11_lfbgg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/uzi/uzi_standing_2.png" id="12_oh06v"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("1_3amsn")
 }],
 "loop": 1,
 "name": &"aiming",
@@ -14,7 +25,7 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("2_ls2gf")
 }],
 "loop": 0,
 "name": &"attacking",
@@ -22,7 +33,7 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("3_k4e0y")
 }],
 "loop": 1,
 "name": &"died",
@@ -30,7 +41,7 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("4_534rl")
 }],
 "loop": 1,
 "name": &"falling",
@@ -38,7 +49,7 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("5_xu44j")
 }],
 "loop": 1,
 "name": &"jumping",
@@ -46,7 +57,13 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("6_gj0xx")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_7caj7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_42ddo")
 }],
 "loop": 1,
 "name": &"running",
@@ -54,7 +71,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("9_qy44a")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_7er6w")
 }],
 "loop": 0,
 "name": &"shooting",
@@ -62,7 +82,10 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_nmm6e")
+"texture": ExtResource("11_lfbgg")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_oh06v")
 }],
 "loop": 1,
 "name": &"standing",

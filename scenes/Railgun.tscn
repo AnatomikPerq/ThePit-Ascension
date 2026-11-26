@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/railgun.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/sprites/railgun_disabled.png" id="2_off"]
 [ext_resource type="Texture2D" path="res://assets/sprites/railgun_enabled.png" id="3_on"]
+[ext_resource type="Material" path="res://assets/shaders/glow_lime.tres" id="90_glow"]
 
 [sub_resource type="Animation" id="Animation_fire"]
 resource_name = "fire"
@@ -43,6 +44,7 @@ script = ExtResource("1_script")
 [node name="Pivot" type="Node2D" parent="."]
 
 [node name="Sprite" type="Sprite2D" parent="Pivot"]
+material = ExtResource("90_glow")
 scale = Vector2(1.55, 1.55)
 texture = ExtResource("2_off")
 

@@ -10,6 +10,9 @@ extends Node
 ## It deliberately avoids _show_victory()/_on_player_died(): those call
 ## Game.finish_run(), which can overwrite the developer's real best score.
 
+## Captures go through here because the project renders 2D in HDR: the raw
+## viewport image is linear light, not what the window shows.
+const Capture := preload("res://tools/lib/capture.gd")
 var _out_dir: String = "user://ui_check"
 
 
@@ -33,6 +36,15 @@ func _run() -> void:
 	menu.get_node(^"CharacterSelect").open()
 	await _frames(20)
 	await _shot("characters.png")
+	menu.get_node(^"CharacterSelect").visible = false
+	# So do these two: the pause overlay opens the same scenes.
+	menu.settings_panel.open()
+	await _frames(10)
+	await _shot("settings.png")
+	menu.settings_panel.visible = false
+	menu.controls_panel.open()
+	await _frames(10)
+	await _shot("controls.png")
 	menu.free()
 
 	# The one door out of the main menu. Given long enough for both discovery
@@ -115,12 +127,51 @@ func _run() -> void:
 	world.player.set_revive_prompt(false)
 	await _frames(5)
 
-	world.game_over_screen.show_with(world._stats_text(false))
+	# The end screens, each handed a run with numbers in it. `keep = false`:
+	# photographing an ending must never put one on the developer's records.
+	var died: RunSummary = world._summary("", false, false)
+	died.score = 12480
+	died.kills = 37
+	died.max_combo = 6
+	died.depth = 6120
+	died.ascent = 0.6175
+	died.best_ascent = 0.71
+	died.level = 5
+	died.level_title = "COLD STORAGE"
+	died.time_text = "7:42"
+	died.best_score = 15300
+	world._show_end(world.game_over_screen, died)
 	await _frames(5)
 	await _shot("game_over.png")
+
+	# The longest thing a session can say on this screen, to see that it fits.
+	died.headline = "PLAYER 1836311903 WON THE RACE"
+	world.game_over_screen.show_summary(died)
+	await _frames(5)
+	await _shot("game_over_race.png")
+
+	# Somebody who joined to watch: a clock, and nothing to put in a card.
+	var watched := RunSummary.new()
+	watched.watching = true
+	watched.headline = "PLAYER 1836311903 REACHED THE SURFACE FIRST"
+	watched.time_text = "9:03"
+	world.game_over_screen.show_summary(watched)
+	await _frames(5)
+	await _shot("game_over_watching.png")
 	world.game_over_screen.visible = false
 
-	world.victory_screen.show_with(world._stats_text(true))
+	var won: RunSummary = world._summary("", true, false)
+	won.score = 21950
+	won.kills = 64
+	won.max_combo = 9
+	won.depth = 180
+	won.ascent = 0.989
+	won.best_ascent = 0.989
+	won.level = 8
+	won.level_title = "THE RIM"
+	won.time_text = "11:27"
+	won.new_record = true
+	world.victory_screen.show_summary(won)
 	await _frames(5)
 	await _shot("victory.png")
 	world.free()
@@ -128,7 +179,7 @@ func _run() -> void:
 	await _shoot_tessa()
 	await _shoot_uzi()
 
-	print("ui_check: wrote 21 captures to ", _out_dir)
+	print("ui_check: captures are in ", _out_dir)
 	get_tree().quit(0)
 
 
@@ -207,7 +258,7 @@ func _frames(count: int) -> void:
 
 func _shot(file_name: String) -> void:
 	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await Capture.grab(self)
 	var err := img.save_png(_out_dir.path_join(file_name))
 	if err != OK:
 		push_error("ui_check: could not write %s (error %d)" % [file_name, err])

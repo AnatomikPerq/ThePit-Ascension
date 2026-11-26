@@ -1,8 +1,11 @@
 # Content
 
-What is in the game, what it means, and where its numbers live. The
-inventory below is **frozen**: nothing gets added without the owner asking
-(see CLAUDE.md §1). Fixing and removing is always in scope.
+What is in the game, what it means, and where its numbers live. Nothing gets
+added to the inventory below without somebody being answerable for it: either
+the owner asked, or it went in under the authority he handed over on
+9 November 2026 and is listed as such (see CLAUDE.md §1, and
+[The November update](#the-november-update) at the bottom of this file).
+Fixing and removing is always in scope.
 
 ## Theme
 
@@ -15,6 +18,10 @@ Open source, non-commercial, unaffiliated.
   surface. The victory line ("It's solver time") is hers.
 - **Tessa** is the second climber: one heart, a shorter jump than Cyn's, and
   the second jump already hers. She fights with a blade rather than a fist.
+- **Uzi** is the third: three hearts, nothing in her hands, and a railgun on
+  her back that she has to earn. She is in every build — the first server build
+  was made without her because she was a single drawing, and she is not any
+  more.
 - **Falling golems are broken drone heads** tumbling into the pit as you
   climb past them.
 - **Bombs are heads that were still live when they were dumped** — a cracked
@@ -32,13 +39,14 @@ Sprite sources live in `assets/sprites/src/*.aseprite`; exported PNGs in
 | :--- | :--- |
 | Characters | Cyn, Tessa, Uzi |
 | Enemies | Golem, Slime, Pursuer, Bat, Spitter |
-| Cyn's upgrades | Double Jump, Sideways Strike, Shockwave, +1 Max HP |
-| Tessa's upgrades | Sword Slash, Pistol, Triple Jump |
-| Uzi's upgrades | Railgun, Double Jump, +1 Max HP |
+| Cyn's upgrades | Double Jump, Sideways Strike, Shockwave, +1 Max HP, Air Dash |
+| Tessa's upgrades | Sword Slash, Pistol, Triple Jump, Air Dash |
+| Uzi's upgrades | Railgun, Double Jump, +1 Max HP, Air Dash |
 | Built-in ability | Dash down |
-| Objects | Trampoline (left by a killed slime), Bomb (falls past you) |
+| Objects | Trampoline (left by a killed slime), Bomb (falls past you), Oil canister (sometimes left by a kill) |
 | Platforms | Static, Moving (horizontal / vertical) — both breakable |
-| Worlds | 1 (the pit), 8 levels × 2000 depth |
+| Set pieces | Diamond, Bridge, Lattice, Chimney, Stair, Stones — one per level from level 2 |
+| Worlds | 1 (the pit), 8 levels × 2000 depth, each with a name |
 | Bosses | none |
 | Modes | Solo, Co-op, Race — plus watching, in a session |
 
@@ -196,6 +204,12 @@ four upgrades, so a clean run ends with all of them; Tessa and Uzi have three.
 Milestones sit at the top of levels 1, 3, 5 and 7 —
 `upgrade_fractions` on the profile.
 
+**Cyn now has five upgrades and four offers**, and that is the point of the
+fifth: until the Air Dash went in, a clean run ended with everything, so the
+menu was an order of operations rather than a choice. Now one thing is always
+left behind. Tessa and Uzi have four for four — their last offer is granted
+without asking, exactly as the rule above says.
+
 ### Enemies
 
 | Enemy | Behaviour | Killed by | Leaves behind | Score |
@@ -319,6 +333,105 @@ wider than its body on every side, so a dive that clips a shoulder still counts
 a rival's hurt box watches that layer and diving *past* somebody is not a hit on
 them.
 
+### The jump button
+
+Two leniencies, both on the avatar's own machine and both invisible until they
+are missing:
+
+- **A tap is a hop and a hold is the whole jump.** Letting go on the way up cuts
+  what is left of the rise to `JUMP_CUT` of itself. Full height is unchanged —
+  281 px for Cyn — so nothing about what the level asks for moved; what is new
+  is everything under it, down to about a quarter. Only a jump that came from
+  the button is ever cut: a trampoline, a stomp rebound and a knockback go
+  exactly as high as they always did.
+- **A jump pressed just before landing still happens.** The press is remembered
+  for `JumpBufferTimer` (0.12 s) and spent on the frame the feet touch down. In
+  the air with a jump still in hand it is honoured at once, as before.
+
+### The burst sideways
+
+The **Air Dash** is the one upgrade all three climbers share, on `SHIFT`.
+
+| | |
+| :--- | :--- |
+| What it is | a burst the way she is steering — or the way she is facing, when she is not — at 1700 px/s for `AirDashTimer` (0.15 s): about 255 px, four blocks |
+| Height | held for as long as it lasts. That is what makes it a way across a gap rather than a faster run |
+| How often | **once per time off the ground**, and not again for `AirDashCooldownTimer` (0.7 s). Landing hands it back; so does coming down on an enemy's head, a rival's, or a trampoline — a stomp into a burst into another stomp is a chain, hovering across the pit on bursts alone is not |
+| What stops it | a wall, a hit, a blast, a dive (`S` cancels it into the dash-down), a jump |
+| What it is not | an attack or a dodge. No hitbox, no invincibility, and a rival in a race is not hurt by it |
+
+It leaves the same afterimages a dive does, in a different colour — warm for the
+burst, cold for the dive — because from across the pit one of them is somebody
+coming down on you.
+
+### Oil
+
+A destroyed drone sometimes leaves an **oil canister**. It pops out of the
+wreck, falls, comes to rest on whatever is under it, and waits twelve seconds —
+the last three of them blinking.
+
+| Taker | Gets |
+| :--- | :--- |
+| a climber with a heart missing | one heart, never past the maximum |
+| a climber at full health | 150 score instead |
+| Tessa | score, always. She has one heart and no way to buy another — the owner turned a heal down for her by name, and oil does not go round that: she is never missing one |
+| a body waiting to be picked up | nothing. It is on no collision layer, so it is not a taker at all |
+
+**How often the pit pays is not the enemy's decision.** `oil_chance` on an
+`EnemyStats` says how likely one kill is to be the one that pays — 5% for a
+golem or a slime, which mostly become scenery, 20–30% for the three that have to
+be fought. But the top of the pit spawns two and a half enemies a second, and a
+per-kill chance alone turns a good combo into a stream of hearts. So the room
+has a **`DropDirector`** (`Pickups` in `World.tscn`) with the two numbers that
+actually bound it: at least `GapTimer.wait_time` (30 s) between canisters, and
+never more than `max_alive` (2) lying around. Raise the chance and a kill is
+more likely to be the one that pays; the pit is no more generous.
+
+Not an enemy, and nothing knows it is there: it is on no collision layer, so
+beams, bombs and blasts ignore it, and it has no `EnemyCombat`.
+
+### Set pieces
+
+Everything the generator makes is rows of random ledges, and sixteen thousand
+pixels of that reads as one texture. So each level from the second up now holds
+one **set piece** — an arrangement that was drawn rather than rolled:
+
+| | Shape |
+| :--- | :--- |
+| Diamond | out to the walls and back in to a single ledge at the top |
+| Bridge | a floor right across the shaft with one hole in it, and a stone under the hole |
+| Lattice | a quincunx of three-block ledges — many ways up, none of them straight |
+| Chimney | two wide shelves a side and a column of stones between them; the way up weaves |
+| Stair | a long staircase from one wall to the other, mirrored half the time |
+| Stones | the lattice with two-block stones and wider gaps |
+
+A set piece is **data**. `StructureDef.layout` is the drawing itself — one
+character per block, `#` solid, top row first — so a seventh is a `.tres` in
+`data/worlds/structures/` and a row in the profile's list, and repainting one is
+editing a string in the inspector. Which one a level gets, how high in the level
+it stands and which way round it is are three draws per level, made before the
+rows are; rows keep out of its band.
+
+Fairness is a property of the drawing and is written down where the drawing is
+(`src/defs/structure_def.gd`): the bottom row is reached from random ledges that
+could be anywhere, so it is spread across the width; rows are 120–125 px apart,
+inside Tessa's first jump; and no ledge sits directly over the one you would
+jump from, because platforms are solid from below.
+
+What it did to the climb, over 40 seeds (`tools/world_balance.gd`): the mean
+step between two things you can stand on went from 314 → 252 px on level 7 and
+359 → 263 px on level 8, and from 74 → 110 px on level 2. The pit is a little
+sparser where it was dense and has somewhere to stand where it was nearly empty.
+
+### What a machine remembers
+
+`Game.records` keeps one book per climber on this machine — best score, the
+highest she ever got as a fraction of the climb, runs finished and runs won —
+beside the single best score the main menu has always shown. They are separate
+on purpose: one is "the best this machine has done", the other is "the best SHE
+has done", which is the number worth beating when you pick somebody else. A
+save from before records existed still loads.
+
 ### Going down, and being picked up
 
 In a **session**, running out of hearts is not the end of you.
@@ -376,7 +489,13 @@ you should be in the inspector, not a script.
 | World geometry, platform ramps, spawn pacing, milestones, camera | `data/worlds/pit.tres` (WorldProfile) |
 | World textures, background gradient | `data/worlds/pit_theme.tres` (WorldTheme) |
 | Enemy spawn weights, placement, caps | `data/worlds/spawn/*.tres` (SpawnEntry) |
-| Per-enemy combat numbers | `data/enemies/*.tres` (EnemyStats) |
+| Per-enemy combat numbers, and how likely a kill is to leave oil | `data/enemies/*.tres` (EnemyStats) |
+| How often the pit may leave oil at all, and how much at once | `GapTimer.wait_time` and `max_alive` on `Pickups` in `World.tscn` |
+| An oil canister: how it pops out and falls, how long it waits | exports and the two timers on `scenes/OilCan.tscn` |
+| One set piece: the drawing, row spacing, whether it may be mirrored | `data/worlds/structures/*.tres` (StructureDef) |
+| Which set pieces exist, the first level that gets one, their clearance | `structures` and `structure_*` on `data/worlds/pit.tres` |
+| What each level is called | `level_titles` on `data/worlds/pit_theme.tres` |
+| The jump buffer, and the air dash's length and cooldown | `JumpBufferTimer`, `AirDashTimer`, `AirDashCooldownTimer` on `Player.tscn` |
 | The bomb: fall speed, throw arc, spin, how much a clipped hit is worth, despawn | `data/enemies/bomb.tres` (BombStats) |
 | The blast: radius, peak force, falloff curve, knockback, the point-blank case, score, shake, flash, particle layers | `data/fx/blast.tres` (BlastDef) |
 | How tough one object is | `strength` on its `Destructible` node, in its `.tscn` |
@@ -384,11 +503,17 @@ you should be in the inspector, not a script.
 | How a drawing is cut up when it breaks | `data/fx/shards.tres` (ShardPreset) |
 | Every sound: stream, volume, pitch range, bus, whether distance applies | `data/audio/sound_bank.tres` (SoundBank) |
 | Sprite animations (frame timing) | `data/animations/*_frames.tres` (SpriteFrames) |
-| UI look | `assets/ui/pit_theme.tres` (Theme) |
+| UI look: the font, every frame and control style, the label and panel variations | `assets/ui/pit_theme.tres` (Theme), drawn by `tools/art/build_pixel_font.py` and `build_ui_kit.py` |
+| The mood of the pit by height: how dark it is, the air, the backdrop's tint, the lamps, the drifting motes | the `Mood` gradients on `data/worlds/pit_theme.tres` (WorldTheme) |
+| Glow: what blooms and how much | `data/fx/pit_environment.tres`; which pixels of a sprite count as lit is the `glow_*.tres` material on that sprite |
+| Chains under platforms, the shade along the walls | exports on `Atmosphere` in `World.tscn` |
+| How long a level banner and a notification stay; the last-heart pulse | the clips in `LevelBanner.tscn` and `HUD.tscn` |
+| The fade between scenes | the `fade_in` clip in `scenes/ui/Fade.tscn` |
 | Crush recovery window | `CrushRecoveryTimer.wait_time` on `Player.tscn` |
 
 Player movement constants are still literals in `player.gd` — they are the
-game feel, changed rarely and reviewed hard. So are the two screen-shake
+game feel, changed rarely and reviewed hard. `JUMP_CUT` and `AIR_DASH_SPEED`
+joined them there, for the same reason. So are the two screen-shake
 numbers in `fx.gd`. Everything else is data.
 
 ## Audio
@@ -410,7 +535,7 @@ Sound splits two ways, and the split is about *whose* sound it is:
 
 ## Sprites still to draw
 
-One slot is reserved; it appears the moment the file exists and
+A slot is filled the moment its file exists and
 `tools/build_sprite_frames.gd` is re-run, with no code change. The generator has
 two ways of reserving: an animation that nothing plays is left empty, and one
 that something *does* play falls back to a frame that exists, because an empty
@@ -426,7 +551,7 @@ in a `.tres` and no code at all.
 | Slot | Files | What it is |
 | :--- | :--- | :--- |
 | `bomb_frames.tres` → `explode` | `bomb_explode_1..3.png` | a drawn explosion. Until it exists the blast is carried by particles and by shards of the bomb's own shell, and `Explosion.tscn` keeps the sprite hidden; once it exists the sprite is scaled to the blast radius automatically |
-| `uzi_frames.tres` → everything but `standing` | `uzi_running_1..3`, `uzi_jumping_1`, `uzi_falling_1`, `uzi_attacking_1`, `uzi_aiming_1`, `uzi_shooting_1..2`, `uzi_died`, `uzi_standing_2` | Uzi has one drawing so far. Every other clip stands in with it, so she is fully playable now and each file that arrives replaces its stand-in on the next generator run |
+| `uzi_frames.tres` → everything but `uzi_standing_1`, drawn by hand | `uzi_running_1..3`, `uzi_jumping_1`, `uzi_falling_1`, `uzi_attacking_1`, `uzi_aiming_1`, `uzi_shooting_1..2`, `uzi_died`, `uzi_standing_2` | Uzi still has one drawing of the owner's. Every other file now exists as a generated stand-in: `tools/art/build_uzi_frames.py` derives each from `uzi_standing_1.png` — her body swayed or sunk a pixel, her legs and arms repainted in her own colours, her eyes changed — so she breathes, runs, jumps, falls, aims and takes the recoil instead of sliding about as a still. No slot is empty and no clip falls back any more. They are placeholders for his own drawings: overwriting a file and re-importing is the entire job, and `build_uzi_frames.py` must not be run after that, because it would put the stand-in back |
 | `rail_indicator_mask.png` → hand-painted | — | the fill ORDER is generated left-to-right by `tools/aseprite/build_rail_mask.lua`. Repainting it in Aseprite is how the order changes — light the receiver before the barrel, or group the cells into six blocks that each light as one |
 | `rail_indicator` → a drawn empty state | — | an unlit cell is currently its own pixel pushed down to a dead green. Drawing what an empty slot actually looks like and putting it in the shader's `drained_tex` needs no code change; the switch is `use_drained_tex` |
 
@@ -464,6 +589,72 @@ The server's own tuning surface is **not** in `data/`. It is `server.cfg`, an IN
 the server writes itself, because it is edited by an operator on a headless
 machine with no Godot on it — see `src/server/setting_def.gd` for why that is a
 deliberate departure from "numbers live in a `.tres`" and not an oversight.
+
+## The November update
+
+Everything in this section went in between 9 and 26 November 2026 under the
+delegation recorded in CLAUDE.md §1 — the owner handed over content decisions
+and asked for every aspect of the game to be improved. It is collected here so
+that nobody later has to work out from a diff what was meant.
+
+**What you play.** Each has its own section above.
+
+| | In one line |
+| :--- | :--- |
+| Air Dash | a fifth kind of upgrade, in every pool — so Cyn's menu is a choice, not an order |
+| The jump button | a press just before landing is honoured; letting go cuts the rise |
+| Oil canisters | a kill sometimes pays a heart, or score at full health; the room bounds how often |
+| Set pieces | one drawn arrangement of platforms per level from the second up |
+| Level names | each of the eight has one, on a banner as you cross into it |
+| Records | best score, highest ascent, runs and wins — per climber, per machine |
+| A seed box | type a number or a word on the main menu and climb that pit again |
+
+**What you see.** None of it is simulation: a dedicated server strips it, and
+none of it is in the build fingerprint except the lamp and glow material on the
+entity scenes themselves.
+
+- **A pit behind the pit.** Three parallax layers — a far wall of heaped drones,
+  girders and cables crossing the shaft, chains by the walls — cut by
+  `tools/art/build_backdrop.py` out of the game's own sprites, so the backdrop
+  is in the same hand as everything standing in front of it. Its air changes
+  with the climb: red at the floor, purple, cold blue, pale at the top.
+- **Dark, and lit from inside.** The gameplay layer is darkened by height and
+  every climber carries a lamp, so teammates are moving lights. Visors, eyes,
+  bomb cores, acid and the railgun's beam are drawn past white and bloom; the
+  rest of each sprite does not. The rule it was tuned under: at every depth,
+  with the lamp 600 px away, every threat is still plainly there —
+  `tools/look_check.tscn lineup` is that check.
+- **The surface is somewhere.** The last level opens onto a night sky, a moon
+  and the rim of the pit, with light coming down the shaft.
+- **The camera looks where you are going.** Falling fast, and above all diving,
+  it leads downward so the landing is on screen; it comes back to rest exactly.
+
+**What you read.**
+
+- **An original pixel font**, Latin and Cyrillic, drawn in
+  `tools/art/build_pixel_font.py` — nothing downloaded. Sizes are multiples of
+  8 because it scales by whole numbers only.
+- **The HUD** answers one question per corner: hearts, score and the chain with
+  the time left on it; the level and its name; a bar of the climb marked where
+  the upgrades are and, in a session, where everybody else is; and a chip per
+  ability with its key and a shade that sweeps off as it recharges. The edges
+  pulse on the last heart — not for Tessa, for whom it is the only one.
+- **Upgrade cards** carry the drawing, one line on what it does and the button
+  it will be on.
+- **The main menu** has the pit behind it, a logo, the picked climber on her
+  plinth with her record, and three panels: character, **settings** (four
+  volumes, music, full screen, screen shake, flashes, FPS — applied and saved
+  as they move) and **controls**, which is read off the InputMap and so cannot
+  go stale the way the old legend did.
+- **Pause** reaches settings and controls without abandoning the climb, and
+  names the pit's seed. **The end screen** is a card rather than a paragraph:
+  the five numbers, how far up against the best ever, the record, the seed.
+
+**Uzi moves.** Eleven stand-in frames derived from the one drawing the owner
+made — see "Sprites still to draw".
+
+**What was looked at and left alone**, because he had ruled on it: Tessa's
+single heart and no heal, the spitter demanding a dash, `Engine.time_scale`.
 
 ## Deliberate history
 

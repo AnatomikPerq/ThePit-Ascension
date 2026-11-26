@@ -10,6 +10,9 @@ var def: CharacterDef
 
 @onready var sprite: AnimatedSprite2D = $Sprite
 @onready var name_label: Label = $Name
+## What this machine has managed with her, in one line. Empty until she has
+## been played.
+@onready var record_label: Label = $Record
 @onready var blurb_label: Label = $Blurb
 @onready var stat_values: Label = $StatValues
 @onready var unlocks_label: Label = $Unlocks
@@ -21,6 +24,7 @@ func fill(character: CharacterDef) -> void:
 	name_label.text = character.display_name
 	name_label.add_theme_color_override(&"font_color", character.accent)
 	blurb_label.text = character.blurb
+	record_label.text = Game.record_of(character.id).line()
 	stat_values.text = _values_text(character)
 	unlocks_label.text = _unlocks_text(character)
 	sprite.sprite_frames = character.frames
@@ -33,7 +37,7 @@ func fill(character: CharacterDef) -> void:
 func set_selected(on: bool) -> void:
 	selected_frame.visible = on
 	# The unpicked stand stands back rather than disappearing: you are choosing
-	# between two climbers, not looking at one.
+	# between climbers, not looking at one.
 	modulate = Color.WHITE if on else Color(0.62, 0.62, 0.68)
 
 

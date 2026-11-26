@@ -1,0 +1,159 @@
+[gd_scene load_steps=8 format=3 uid="uid://cfxsurface01"]
+
+[ext_resource type="Texture2D" path="res://assets/backdrop/sky.png" id="1_sky"]
+[ext_resource type="Texture2D" path="res://assets/backdrop/moon.png" id="2_moon"]
+[ext_resource type="Texture2D" path="res://assets/backdrop/rim.png" id="3_rim"]
+
+[sub_resource type="CanvasItemMaterial" id="Material_flat"]
+light_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="Material_light"]
+blend_mode = 1
+light_mode = 1
+
+[sub_resource type="Animation" id="Animation_shimmer"]
+resource_name = "shimmer"
+length = 18.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Shafts/A:modulate:a")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 5, 11, 16),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.62, 0.9, 0.7]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Shafts/B:modulate:a")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 4, 9, 14),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.6, 1.0, 0.7, 0.95]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Shafts/C:modulate:a")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 6, 12),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.85, 0.6, 1.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Shafts/D:modulate:a")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 3, 8, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.7, 1.0, 0.55, 0.9]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Shafts/E:modulate:a")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 7, 10, 15),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.9, 0.65, 1.0, 0.75]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_1"]
+_data = {
+&"shimmer": SubResource("Animation_shimmer")
+}
+
+[node name="Surface" type="Node2D"]
+z_index = -95
+
+[node name="SkyTop" type="ColorRect" parent="."]
+material = SubResource("Material_flat")
+offset_left = -4096.0
+offset_top = -6000.0
+offset_right = 6144.0
+offset_bottom = -640.0
+mouse_filter = 2
+color = Color(0.027, 0.035, 0.094, 1)
+
+[node name="Sky" type="Sprite2D" parent="."]
+material = SubResource("Material_flat")
+texture_repeat = 2
+position = Vector2(-4096, -640)
+scale = Vector2(2, 2)
+texture = ExtResource("1_sky")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 5120, 320)
+
+[node name="Moon" type="Sprite2D" parent="."]
+modulate = Color(1.1, 1.14, 1.22, 1)
+material = SubResource("Material_flat")
+position = Vector2(1400, -206)
+scale = Vector2(2, 2)
+texture = ExtResource("2_moon")
+
+[node name="Rim" type="Sprite2D" parent="."]
+material = SubResource("Material_flat")
+texture_repeat = 2
+position = Vector2(-4096, -250)
+scale = Vector2(2, 2)
+texture = ExtResource("3_rim")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 5120, 160)
+
+[node name="Spill" type="Polygon2D" parent="."]
+material = SubResource("Material_light")
+polygon = PackedVector2Array(-200, 44, 2200, 44, 2200, 760, -200, 760)
+vertex_colors = PackedColorArray(0.5, 0.66, 1, 0.08, 0.5, 0.66, 1, 0.08, 0.5, 0.66, 1, 0, 0.5, 0.66, 1, 0)
+
+[node name="Shafts" type="Node2D" parent="."]
+
+[node name="A" type="Polygon2D" parent="Shafts"]
+material = SubResource("Material_light")
+polygon = PackedVector2Array(330, 44, 560, 44, 196, 2644, -34, 2644)
+vertex_colors = PackedColorArray(0.6, 0.76, 1, 0.045, 0.6, 0.76, 1, 0.045, 0.6, 0.76, 1, 0, 0.6, 0.76, 1, 0)
+
+[node name="B" type="Polygon2D" parent="Shafts"]
+material = SubResource("Material_light")
+polygon = PackedVector2Array(760, 44, 840, 44, 364, 3444, 284, 3444)
+vertex_colors = PackedColorArray(0.6, 0.76, 1, 0.03, 0.6, 0.76, 1, 0.03, 0.6, 0.76, 1, 0, 0.6, 0.76, 1, 0)
+
+[node name="C" type="Polygon2D" parent="Shafts"]
+material = SubResource("Material_light")
+polygon = PackedVector2Array(1010, 44, 1330, 44, 924, 2944, 604, 2944)
+vertex_colors = PackedColorArray(0.6, 0.76, 1, 0.05, 0.6, 0.76, 1, 0.05, 0.6, 0.76, 1, 0, 0.6, 0.76, 1, 0)
+
+[node name="D" type="Polygon2D" parent="Shafts"]
+material = SubResource("Material_light")
+polygon = PackedVector2Array(1500, 44, 1580, 44, 1272, 2244, 1192, 2244)
+vertex_colors = PackedColorArray(0.6, 0.76, 1, 0.03, 0.6, 0.76, 1, 0.03, 0.6, 0.76, 1, 0, 0.6, 0.76, 1, 0)
+
+[node name="E" type="Polygon2D" parent="Shafts"]
+material = SubResource("Material_light")
+polygon = PackedVector2Array(1720, 44, 1960, 44, 1526, 3144, 1286, 3144)
+vertex_colors = PackedColorArray(0.6, 0.76, 1, 0.04, 0.6, 0.76, 1, 0.04, 0.6, 0.76, 1, 0, 0.6, 0.76, 1, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_1")
+}
+autoplay = "shimmer"

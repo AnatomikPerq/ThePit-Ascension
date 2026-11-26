@@ -30,6 +30,10 @@ extends Node2D
 ## borrows the other's arithmetic, so a mark that has drifted is a mark that says
 ## so rather than one that agrees with a wrong answer.
 
+## The optional PNGs go through here because the project renders 2D in HDR: the
+## raw viewport image is linear light, not what the window shows. The
+## measurement itself does NOT — see _sample.
+const Capture := preload("res://tools/lib/capture.gd")
 const GAUGE: PackedScene = preload("res://scenes/ui/RailGauge.tscn")
 const MASK: Texture2D = preload("res://assets/ui/rail_indicator_mask.png")
 
@@ -160,9 +164,22 @@ func _sample(gauge: TextureRect, fill: float, columns: Array[Vector2i],
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
+	# MEASURED on the frame as the renderer holds it, which with HDR 2D on is
+	# linear light. That is deliberate and it is not the same as what is saved
+	# below. "Is this cell lit" is asked as "is it past halfway between spent and
+	# full", and in linear light the widget's halo — which the shader ADDS around
+	# the lit cells — is a small fraction of a lit cell, as it is meant to be. Read
+	# back in display space the same halo lifts the darkest cells just ahead of the
+	# front to about half of their lit value, and the probe counts the glow as
+	# charge: two columns too many at 3/6, and a mark reported three texels off
+	# that has not moved. Measured this way the numbers are the ones this probe
+	# printed before HDR was turned on, to the column.
 	var img := get_viewport().get_texture().get_image()
 	if not _out_dir.is_empty() and not save_as.is_empty():
-		img.save_png(_out_dir.path_join(save_as))
+		# The PICTURE, on the other hand, is for a person, so it goes through the
+		# conversion and shows what the window showed.
+		var shown: Image = await Capture.grab(self)
+		shown.save_png(_out_dir.path_join(save_as))
 
 	# The window is stretched from the design size, so a design pixel is this
 	# many real ones. Asking the image rather than assuming 1:1 is what makes the

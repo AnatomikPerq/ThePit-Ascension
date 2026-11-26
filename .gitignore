@@ -15,8 +15,9 @@ output.md
 # GdUnit4 test reports
 reports/
 
-# PlayGodot bytecode cache
+# Python bytecode caches: the end-to-end suite's, and the art generators'.
 tests_e2e/__pycache__/
+tools/art/__pycache__/
 .pytest_cache/
 
 # gdtoolkit lives in a project venv, not in git.

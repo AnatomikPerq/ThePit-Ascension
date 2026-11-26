@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/tessa_triple_jump.tres" id="6_jump"]
 [ext_resource type="PackedScene" path="res://scenes/Bullet.tscn" id="7_bullet"]
 [ext_resource type="Resource" path="res://data/upgrades/tessa_gun.tres" id="8_gun"]
+[ext_resource type="Resource" path="res://data/upgrades/air_dash.tres" id="9_dash"]
 
 [resource]
 resource_name = "tessa"
@@ -29,4 +30,4 @@ ranged_cooldown = 2.0
 ranged_sound = &"strike"
 ranged_pose = 0.18
 muzzle_offset = Vector2(28, -10)
-upgrades = Array[ExtResource("2_upgrade")]([ExtResource("5_sword"), ExtResource("8_gun"), ExtResource("6_jump")])
+upgrades = Array[ExtResource("2_upgrade")]([ExtResource("5_sword"), ExtResource("8_gun"), ExtResource("6_jump"), ExtResource("9_dash")])

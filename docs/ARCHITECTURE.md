@@ -11,7 +11,8 @@ feature would use.
 ```
 autoloads   Fx        cosmetics: shake, pooled bursts, popups, ghosts
             Audio     SoundBank playback over AudioStreamPolyphonic
-            Game      this MACHINE: roster, the climber it picked, best score
+            Settings  what the player chose: volumes, shake, flashes, window
+            Game      this MACHINE: roster, the climber it picked, records
             Router    the only place scenes swap; runs start seeded here
             Net       this machine's CONNECTION; inert until host()/join()
             Hub       the one door between a client and a dedicated server
@@ -33,6 +34,8 @@ entities    Player (one per peer,   enemies = movement script + EnemyCombat
             a CharacterDef each)    component + stats .tres + Sync
             Strike/SwordStrike      breakables = Destructible component
             Shockwave / Bomb        spectators = SpectatorCam, no avatar
+
+            OilCan                  pickups = DropDirector, one per room
 
 events      Blast     the one explosion: decide once, replay everywhere
 ```
@@ -64,6 +67,13 @@ events      Blast     the one explosion: decide once, replay everywhere
   (`Game.local_run()`, `Game.add_score()`) by forwarding to whichever `RunLedger`
   the active world registered, the same "the active scene registers itself"
   arrangement `Fx.effects_root` uses.
+  It also keeps the machine's **records** — one book per climber (best score,
+  highest ascent, runs, wins) beside the single best score — and writes them
+  through `save_path`, a variable rather than the constant so that a suite can
+  point it somewhere else and never touch the real save.
+- **`RunSummary`** (`src/core/run_summary.gd`) — what a finished run came to, as
+  named fields. World fills one in and hands it to the end screen; it replaced a
+  preformatted string, which was all the screen ever knew and all it could show.
 - **`RunLedger`** (`src/core/run_ledger.gd`) — the score, kills and combo of ONE
   run, authored into `World.tscn` as `Run`. It moved out of `Game` for two
   reasons and the second is the one that forced it: `new_run()` clears the table,
@@ -71,6 +81,21 @@ events      Blast     the one explosion: decide once, replay everywhere
   events are `@rpc`s, addressed by node path, and the autoload's path is one path
   shared by every room. Inside the world it is `World3/Run` — a path that exists
   only for that room's peers.
+- **`Settings`** (`src/ui/settings.gd`) — what this machine's player chose
+  about presentation. Every value is a property; assigning one applies it and
+  saves, so a settings screen is controls bound to names and there is no Apply
+  button to forget. Volumes sit ON TOP of the bus layout (the layout authors
+  Music at −18 dB and a player's 100% must still mean that mix); shake and
+  flashes are pushed into `Fx` as two scale factors, so Fx depends on nobody.
+  It lives under `src/ui` on purpose — outside the build fingerprint, because a
+  volume slider has not changed the game a server is running.
+- **`Harness`** (`src/core/harness.gd`) — not an autoload, one static question:
+  is this process the game being played, or something exercising it? The save
+  and the settings write themselves the moment they change, which is right for
+  a player and wrong for a probe, so a process started with `-s` or with a
+  scene under `tools/` keeps its own `*.harness.cfg` files. Before this, one
+  afternoon of verification left the real save saying Cyn had won five times
+  and the real settings saying the music was off.
 - **`Hub`** (`src/net/hub.gd`) — every message between a client and a dedicated
   server, in one node at one path. Not tidiness: it is where the sender is
   resolved, rate-limited and checked, and a server with twenty doors to guard
@@ -122,8 +147,8 @@ One source of truth, four stages:
 
 1. **`WorldProfile`** (`src/world/world_profile.gd`, instance:
    `data/worlds/pit.tres`) — every number the pit is built and paced from:
-   shaft dimensions, platform-row ramps, mover odds and speeds, spawn table,
-   camera limits, milestone fractions. References a **`WorldTheme`**
+   shaft dimensions, platform-row ramps, mover odds and speeds, the list of
+   set pieces, spawn table, camera limits, milestone fractions. References a **`WorldTheme`**
    (`pit_theme.tres`): textures and the background gradient.
 2. **`WorldGenerator.generate(profile, seed)`** — deterministic; draws from
    the global RNG after `seed()` (measured: a `RandomNumberGenerator`
@@ -132,7 +157,14 @@ One source of truth, four stages:
    a contract** — reordering it silently changes every world and desyncs
    every session. New draws go at the end of a block, never between
    existing ones.
-3. **`WorldPlan`** — pure placement records (statics, movers, free zones).
+   **Set pieces come first.** Before any row is rolled, three draws per level
+   pick a `StructureDef` from the profile's list, where in the level it stands
+   and which way round — made whether or not the piece ends up fitting, so the
+   stream has the same shape for every seed. Its ledges go into the plan as
+   ordinary static platforms and its band is recorded; the row loop then skips
+   that band exactly the way it skips a divider, before the chance draw.
+3. **`WorldPlan`** — pure placement records (statics, movers, set-piece bands,
+   free zones).
    Never travels over the network; every peer rebuilds it from the seed.
 4. **`WorldBuilder.build(plan, theme, parent)`** — turns records into
    bodies. Static platforms instantiate the authored `Platform.tscn`;
@@ -152,10 +184,12 @@ everywhere. Left to Godot's duplicate-name handling they would be
 only by luck.
 
 *Seam:* a *new world* is a new `WorldProfile` + `WorldTheme` pair — two
-`.tres` files, zero scripts. Procedural structures would extend the
-generator with new record types and the builder with their constructors,
-gated behind profile fields — and if they should be breakable, a `Destructible`
-node with a strength on their scene, nothing more.
+`.tres` files, zero scripts. A *new set piece* is a `StructureDef` `.tres` —
+the drawing is a string, one character per block — and a row in the profile's
+`structures`; the generator does not change. A structure made of something
+other than platforms would extend the generator with a new record type and the
+builder with its constructor, gated behind profile fields — and if it should be
+breakable, a `Destructible` node with a strength on its scene, nothing more.
 
 ## Characters
 
@@ -184,10 +218,16 @@ In a session the picks are locked into the roster **with the seed**
 same order before the first frame, with no handshake. A peer may also pick
 nothing at all, which is what a spectator is.
 
+An upgrade also carries its own presentation — `icon` and `key_hint` — which is
+how the upgrade card and the HUD chip draw it without knowing what it is, and
+`Player.cooldown_left(effect)` is the one question the HUD asks to sweep a
+cooldown over that chip. A passive upgrade has no key and answers 0.
+
 *Seam:* a *new character* is a `SpriteFrames`, a `CharacterDef` `.tres`, its
 upgrade `.tres` files and a row in the roster — no scene and no script. A *new
-kind of upgrade* is one more `Effect` and one more branch in
-`World._apply_upgrade`.
+kind of upgrade* is one more `Effect`, one more branch in
+`World._apply_upgrade`, and — if it has a cooldown — one more line in
+`Player.cooldown_left`.
 
 ## Entities
 
@@ -205,6 +245,13 @@ kind of upgrade* is one more `Effect` and one more branch in
   and live only while a dive is: a dash that clips a shoulder still lands. It is
   on its own `player_stomp` layer rather than `player_attack`, because a race
   rival's `HurtBox` watches that layer and diving past somebody is not a punch.
+  `rebound(speed)` is the one answer to "what does coming down on something
+  give back": the bounce, the end of the dive, and the air dash in hand again.
+  A stomp, a rival's head and a trampoline all go through it.
+  The jump button is two timers and a flag — `JumpBufferTimer` remembers a press
+  made just before landing, and `_jump_cut_armed` lets releasing the button cut
+  a rise that the button started. It is armed by the input path alone, which is
+  why a suite that calls `_try_jump()` still measures the full height.
   `shove(from, strength)` is the one entry point for "something moved this avatar
   that was not its input" — a blast, a rival's hit, whatever comes next. It is a
   decaying impulse *added* to velocity rather than a write to it, because
@@ -239,6 +286,19 @@ kind of upgrade* is one more `Effect` and one more branch in
   that cares *how squarely* it was hit can ask — the bomb throws roughly twice as
   far for a dead-centre catch. A Shockwave updates it as the ring grows; a blast's
   own hitbox reports the blast radius.
+- **Oil canister** (`scenes/OilCan.tscn`, `scripts/oil_can.gd`) — the first
+  thing in the game that is neither an enemy nor a hazard. A `CharacterBody2D`
+  on NO layer with only `WORLD` in its mask: it lands, and nothing else knows it
+  exists. The authority moves it and sees who touched it; the heart is a request
+  to the taker's own machine (`Player.take_oil` / `remote_oil`), because health
+  is never written by anybody else.
+  Whether a kill leaves one is not the enemy's call. **`DropDirector`**
+  (`src/core/drop_director.gd`, authored into `World.tscn` as `Pickups` with its
+  own `MultiplayerSpawner`) is asked by `EnemyCombat` on every kill and holds
+  the two numbers that bound the pit's generosity — a minimum gap and a cap on
+  how many lie around. It is found through `NetSession.in_world`, never a
+  tree-wide group, and with no director above — every unit suite — nothing
+  drops, which is what keeps those suites deterministic.
 - **Bomb** (`scenes/Bomb.tscn`, `scripts/bomb.gd`) — a falling hazard rather
   than an enemy: no `EnemyCombat`, no stomp, no kill. It has three states
   (falling, thrown, spent) and its whole job is deciding *when* to go off.
@@ -305,11 +365,11 @@ synchronizer contract.
 
 Three layers, deliberately separate:
 
-- **Gameplay** actions (`move_*`, `jump`, `dash_down`, `attack`,
-  `shockwave`, `toggle_flight`) — bound to *physical* keycodes: WASD is
+- **Gameplay** actions (`move_*`, `jump`, `dash_down`, `air_dash`, `attack`,
+  `attack_alt`, `shockwave`, `toggle_flight`) — bound to *physical* keycodes: WASD is
   where your fingers are on any layout.
 - **UI** actions (`pause`, `restart`, `music_toggle`, `debug_toggle`,
-  `upgrade_1..4`) — bound to *logical* keycodes: a key advertised on screen
+  `upgrade_1..5`) — bound to *logical* keycodes: a key advertised on screen
   as "R" must be the key that types R.
 - **Spectating** (`spectate_toggle`, `spectate_zoom_in/out`) and `revive` —
   physical, like the gameplay actions they sit next to. `revive` and
@@ -337,14 +397,80 @@ lying on a platform. Both are the same code path — `World.player` is null or
 Nothing about it replicates. Where somebody's camera is pointing is their own
 business, and a spectator changes nothing about the run.
 
+## Atmosphere
+
+Everything about the pit that is there to be looked at and not stood on is one
+node in `World.tscn`: **`Atmosphere`** (`scenes/fx/Atmosphere.tscn`,
+`src/fx/atmosphere.gd`). World tells it two things — "here is the world I built,
+dress it" and "the eye is this far up" — and a dedicated server calls `strip()`
+and never thinks about it again. Nothing in the simulation reads any of it.
+
+- **`Backdrop`** — three `Parallax2D` layers over tileable textures from
+  `assets/backdrop/`, so there is no scrolling arithmetic anywhere: the engine
+  does it. Standalone by design; the main menu instances the same scene behind
+  its buttons with an `auto_scroll`.
+- **Darkness and lamps** — a `CanvasModulate` whose colour is a `WorldTheme`
+  gradient sampled by ascent, and a `PointLight2D` on every avatar and on the
+  few things that are lit from inside (bomb, trampoline, acid, oil).
+- **Glow** — `rendering/viewport/hdr_2d` plus a `WorldEnvironment`, tuned so
+  only pixels drawn past white bloom. `assets/shaders/emissive.gdshader` pushes
+  the pixels near a key colour past white — a visor, a pair of eyes — and
+  leaves the rest of the sprite alone; one shared material per key colour.
+- **`Surface`** — the sky, the moon and the rim over the mouth of the shaft.
+- **Dressing** — shade along the walls, chains under some platforms. Its
+  randomness is its own `RandomNumberGenerator`; the global stream belongs to
+  `WorldGenerator` and the spawner, and the geometry fingerprint did not move.
+
+HDR has one consequence for tooling: a viewport image is LINEAR light, so a
+capture saved as it comes is a dark, crushed version of the frame.
+`tools/lib/capture.gd` converts it the way the final blit does, and every
+capture tool goes through it.
+
+The camera's look-ahead lives in `World._update_camera`: falling fast, and
+above all diving, it leads downward so the landing is on screen, and it returns
+to exactly `CAMERA_BASE_OFFSET` — `tools/look_check.tscn fall` measures both.
+
+*Seam:* a *second world* brings its own moods by bringing its own `WorldTheme`.
+A new thing that should glow gets one of the `glow_*.tres` materials, or a
+modulate above 1.
+
 ## UI
 
-All layout is authored: `scenes/ui/` (HUD, UpgradeMenu, PauseOverlay, EndScreen
-used twice with per-instance overrides, CharacterSelect + CharacterStand),
-`scenes/MainMenu.tscn`, `scenes/Lobby.tscn`, with one shared `Theme`
-(`assets/ui/pit_theme.tres`) carrying button/panel/progress-bar styles.
-Scripts only feed data in (`src/ui/*.gd`). `tools/ui_check.tscn`
-screenshots every surface for eyeballing.
+All layout is authored: `scenes/ui/`, `scenes/MainMenu.tscn`,
+`scenes/Lobby.tscn`, with one shared `Theme` (`assets/ui/pit_theme.tres`), which
+is also the project-wide theme so world-space text gets it too. Scripts only
+feed data in (`src/ui/*.gd`). `tools/ui_check.tscn` screenshots every surface
+for eyeballing.
+
+**The kit is drawn, and its generators are the source.** The font
+(`tools/art/build_pixel_font.py` → a BMFont), the nine-patch frames and the
+icons (`build_ui_kit.py`) are ASCII bitmaps in those scripts. The font's native
+size is 8 and it scales by whole numbers only, so every font size in a scene is
+a multiple of 8. Label variations (`Title`, `Heading`, `Hint`, `Danger`,
+`KeyLabel`) and panel variations (`Plaque`, `KeyCap`, `HazardFrame`, …) carry
+the roles, rather than per-node overrides.
+
+**The HUD** (`HUD.tscn`, `hud.gd`) is four corners and nothing that asks which
+climber is being played. A chip (`AbilityChip.tscn`) is built per upgrade taken
+from that upgrade's own `icon` and `key_hint`, and asks the avatar
+`cooldown_left(effect)` every frame — the avatar's own answer, not a second
+clock. Hearts are `Heart.tscn`, the banner is `LevelBanner.tscn`; how long
+anything stays on screen is a clip in a scene.
+
+**Panels that open over a screen** — settings, controls — extend `MenuPanel`
+and are instanced into both the main menu and the pause overlay, for the reason
+`CharacterSelect` is: the same question in both places. A settings row
+(`OptionRow`) is a window onto one `Settings` property, both ways. A controls
+row (`ControlRow`) reads its keys off the InputMap through `KeyNames`, so the
+list is a report of the bindings and not a second copy of them.
+
+**The end screen** is filled from a `RunSummary` — named fields rather than a
+paragraph — and still serves both outcomes from one scene. `World.tscn`
+overrides its `Title` and `SubTitle` by path, so those two stay where they are.
+
+**Between scenes** the Router plays a fade IN from black (`scenes/ui/Fade.tscn`)
+after the new scene is in the tree. Never a fade out: that would have to hold
+the swap back, and the swap is what every probe times itself against.
 
 Two surfaces build their children rather than authoring a fixed set, because the
 count is not fixed: the upgrade menu instances one `UpgradeButton.tscn` per

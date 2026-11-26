@@ -54,9 +54,18 @@ if grep -q "SCRIPT ERROR" "$A_LOG" "$B_LOG" "$SRV_LOG"; then
   echo "FAIL: script errors:"; grep -h -A2 "SCRIPT ERROR" "$A_LOG" "$B_LOG" "$SRV_LOG" | head -20
   fail=1
 fi
+# An rpc_id the engine refused is an error line in a log and nothing on any
+# screen. That is how the server came to be unable to tell an avatar's own
+# machine anything — a stomp's bounce, a mistimed landing, a pick-up, a heart —
+# without one check here ever failing. Any refusal, on any of the three, fails.
+if grep -q "cannot see this node" "$A_LOG" "$B_LOG" "$SRV_LOG"; then
+  echo "FAIL: an RPC was refused because its target could not see the node:"
+  grep -h -A4 "cannot see this node" "$A_LOG" "$B_LOG" "$SRV_LOG" | head -20
+  fail=1
+fi
 
 if [ "$fail" -eq 0 ]; then
-  echo "roommate probe ok: two clients in one room see each other move and swing"
+  echo "roommate probe ok: two clients in one room see each other move and swing, and each drinks the oil the server dropped"
 else
   echo "--- server log (tail) ---"; tail -20 "$SRV_LOG"
 fi

@@ -6,3 +6,4 @@
 resource_name = "golem"
 script = ExtResource("1_bi346")
 score_color = Color(0.75, 0.72, 0.62, 1)
+oil_chance = 0.05

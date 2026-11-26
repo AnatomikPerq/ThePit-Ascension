@@ -121,6 +121,17 @@ static func _lifecycle(server: PitServer, reg: CommandRegistry) -> void:
 			caller.say("#%s restarted" % args[0])
 	).with_args(1, 1))
 
+	reg.add(ServerCommand.make("room oil", "room oil <id>",
+		"drop an oil canister on every climber in that room",
+		Permissions.ROOM_CONFIGURE_ANY,
+		func(caller: CommandCaller, args: PackedStringArray) -> void:
+			var problem := server.rooms.give_oil(args[0].to_int())
+			if problem != "":
+				caller.fail(problem)
+				return
+			caller.say("oil for everyone in #%s" % args[0])
+	).with_args(1, 1))
+
 
 static func _configuring(server: PitServer, reg: CommandRegistry) -> void:
 	reg.add(ServerCommand.make("room set",

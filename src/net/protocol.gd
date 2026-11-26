@@ -35,7 +35,11 @@ extends Object
 ##       `Echo` synchronizer owned by peer 1, and its seven owner-only RPCs went
 ##       from `authority` to `any_peer` behind NetSession.from_owner, so that the
 ##       server can pass them on.
-const VERSION: int = 3
+##   4 — The air dash and the oil canister. An avatar's sync stream gained
+##       `air_dashing`; Player gained `remote_oil()` and `remote_stomp`'s first
+##       argument was renamed; the world gained a `Pickups` container with its
+##       own MultiplayerSpawner, and a canister's `_taken_everywhere()` RPC.
+const VERSION: int = 4
 
 ## Refuses a connection from a different game entirely — someone pointing a tool
 ## at the port, or a fork that kept the port number.

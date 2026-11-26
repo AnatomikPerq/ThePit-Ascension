@@ -174,8 +174,7 @@ func _resolve_kills() -> void:
 ## in the pit that the lobby overhears.
 func _stomp(body: CharacterBody2D) -> void:
 	if not _session().active or body.is_multiplayer_authority():
-		body.velocity.y = stats.stomp_rebound
-		body.dashing_down = false
+		body.rebound(stats.stomp_rebound)
 		if stats.stomp_sound != &"":
 			Audio.play(stats.stomp_sound)
 	else:
@@ -223,6 +222,15 @@ func _hurt(body: Node) -> void:
 		body.rpc_id(body.get_multiplayer_authority(), &"remote_hurt")
 
 
+## A kill may leave something behind. Whether it does is the room's decision,
+## not this enemy's — see DropDirector. This room's director, never the first
+## one in the tree: a dedicated server has one per room at the same coordinates.
+func _offer_drop() -> void:
+	for found: Node in NetSession.in_world(self, DropDirector.GROUP):
+		(found as DropDirector).enemy_died(_owner_2d.global_position, stats)
+		return
+
+
 func _kill(by_strike: bool, killer_peer: Variant = 0) -> void:
 	var peer: int = killer_peer if killer_peer is int else 0
 	_session().broadcast(self, &"_kill_everywhere", [by_strike, peer])
@@ -238,6 +246,7 @@ func _kill_everywhere(by_strike: bool, killer_peer: int) -> void:
 	if Net.is_sim_authority():
 		RunLedger.of(self).enemy_killed(
 			_owner_2d.global_position, stats.score, stats.score_color, killer_peer)
+		_offer_drop()
 	killed.emit(by_strike)
 	# The owner may have disposed of itself already (the slime becomes a
 	# trampoline). Only the sim authority frees: the MultiplayerSpawner mirrors

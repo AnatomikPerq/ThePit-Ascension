@@ -21,6 +21,9 @@ extends Node2D
 ## a real traced beam inside a real box, which is the only place the bounce
 ## count, the taper and the three stacked Line2Ds can be seen at once.
 
+## Captures go through here because the project renders 2D in HDR: the raw
+## viewport image is linear light, not what the window shows.
+const Capture := preload("res://tools/lib/capture.gd")
 const ROSTER: CharacterRoster = preload("res://data/characters/roster.tres")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/Player.tscn")
 const SHOT_SCENE: PackedScene = preload("res://scenes/RailShot.tscn")
@@ -148,7 +151,7 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await Capture.grab(self)
 	var err := img.save_png(_out_path)
 	if err != OK:
 		push_error("rail_check: could not write %s (error %d)" % [_out_path, err])

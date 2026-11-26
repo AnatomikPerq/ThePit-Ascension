@@ -272,12 +272,32 @@ func rescope(world: Node) -> void:
 ## Only applied in a dedicated-server room (`scope` skips room 0), so on a
 ## peer-to-peer host the echo keeps its scene default — visible to nobody — and
 ## never says a word.
+##
+## **A client-owned synchronizer is also "visible" to its own owner, and that
+## one line is not about synchronizing anything.** Godot refuses an `rpc_id` to a
+## peer that "cannot see this node", and it decides that by asking every
+## synchronizer under the node whether that peer is in its visibility set —
+## whoever the synchronizer belongs to. On the server's copy of an avatar that
+## was two answers and both were no: the owner's own stream named only peer 1,
+## and the echo names everybody BUT the owner. So the one machine the server
+## most needs to talk to about an avatar was the one machine it could not
+## address on it — `remote_stomp`, `remote_hurt`, `remote_revive`,
+## `remote_pay_revive` and `remote_oil` were all refused, with an error in the
+## server's log and nothing on anybody's screen: a stomp killed the enemy and
+## gave no bounce, a body could be paid for and never stood up.
+##
+## Naming the owner here costs nothing on the wire. A peer never sends to
+## itself, so on the owner's machine the entry is inert; on every other machine
+## the synchronizer is not theirs to send from, so the entry is only ever read
+## by that visibility question. tools/run_roommate_probe.sh holds it: the server
+## drops a canister on each client and each must receive the heart.
 static func scope_sync(sync: MultiplayerSynchronizer, members: Array[int]) -> void:
 	if sync == null:
 		return
 	sync.public_visibility = false
 	sync.set_visibility_for(1, true)
 	if sync.get_multiplayer_authority() != 1:
+		sync.set_visibility_for(sync.get_multiplayer_authority(), true)
 		return
 	var subject := sync.get_node_or_null(sync.root_path)
 	var subject_owner := subject.get_multiplayer_authority() if subject != null else 1

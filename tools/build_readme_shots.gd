@@ -14,12 +14,19 @@ extends Node
 ## docs/images/ carries a .gdignore so Godot does not import its own output
 ## back into the project as game assets.
 
+## Captures go through here because the project renders 2D in HDR: the raw
+## viewport image is linear light, not what the window shows.
+const Capture := preload("res://tools/lib/capture.gd")
 const OUT_DIR := "res://docs/images"
 const SEED: int = 20260728
 
-## The lineup: everything that moves, in the order the docs talk about it.
+## The lineup: everything that moves, in the order the docs talk about it. The
+## climbers are not listed here — they come first and they come from the roster,
+## so a climber added to the game is in the picture without anybody remembering
+## to put her there. For a long time the picture was Cyn and the enemies, with
+## two of the three playable characters missing from the game's own front page.
+const PLAYER_SCENE := "res://scenes/Player.tscn"
 const CAST: Array[String] = [
-	"res://scenes/Player.tscn",
 	"res://scenes/Golem.tscn",
 	"res://scenes/Slime.tscn",
 	"res://scenes/Pursuer.tscn",
@@ -28,10 +35,10 @@ const CAST: Array[String] = [
 	"res://scenes/Trampoline.tscn",
 ]
 const CAST_SCALE: float = 3.0
-const CAST_STEP: float = 240.0
-const CAST_FIRST_X: float = 180.0
+const CAST_STEP: float = 204.0
+const CAST_FIRST_X: float = 130.0
 const CAST_Y: float = 300.0
-const CAST_CROP := Rect2i(40, 130, 1740, 340)
+const CAST_CROP := Rect2i(20, 130, 1880, 340)
 ## The lobby before anyone has connected is mostly empty screen; trim to the
 ## part that has something on it.
 const LOBBY_CROP := Rect2i(0, 200, 1920, 680)
@@ -69,13 +76,22 @@ func _shoot_cast() -> void:
 
 	var player: Node2D = null
 	var x := CAST_FIRST_X
+	# Every climber in the roster, in the roster's order. The character goes on
+	# BEFORE add_child, the way World does it: _ready() reads it once.
+	for character: CharacterDef in Game.roster.characters:
+		var climber: Node2D = load(PLAYER_SCENE).instantiate()
+		climber.set(&"character", character)
+		root.add_child(climber)
+		climber.global_position = Vector2(x, CAST_Y)
+		climber.scale = Vector2(CAST_SCALE, CAST_SCALE)
+		if player == null:
+			player = climber
+		x += CAST_STEP
 	for path in CAST:
 		var node: Node2D = load(path).instantiate()
 		root.add_child(node)
 		node.global_position = Vector2(x, CAST_Y)
 		node.scale = Vector2(CAST_SCALE, CAST_SCALE)
-		if player == null:
-			player = node
 		x += CAST_STEP
 
 	for child in root.get_children():
@@ -110,17 +126,25 @@ func _shoot_run() -> void:
 	var cyn: CharacterBody2D = world.player
 	cyn.global_position.y = world.max_depth * SHOT_DEPTH_FRACTION
 	cyn.health = 999
-	# The HUD's ability icons only exist for abilities you own.
-	cyn.max_jumps = 2
-	cyn.has_attack = true
-	cyn.has_shockwave = true
 
-	await _frames(SPAWN_FRAMES)
-	await _save("gameplay.png")
-
+	# The menu first, while all five are still on offer: that is the picture of
+	# the choice. Closed without taking anything.
+	await _frames(30)
 	world._show_upgrade_menu()
 	await _frames(5)
 	await _save("upgrades.png")
+	world._close_upgrade_menu()
+
+	# Then three of them, handed over the way the climb hands them — through the
+	# world — so the chips along the bottom of the HUD are the real ones.
+	var shown: Array[int] = [UpgradeDef.Effect.EXTRA_JUMP, UpgradeDef.Effect.ATTACK,
+		UpgradeDef.Effect.SHOCKWAVE]
+	for def: UpgradeDef in world._my_upgrades.duplicate():
+		if def.effect in shown:
+			world._apply_upgrade(def)
+
+	await _frames(SPAWN_FRAMES)
+	await _save("gameplay.png")
 	get_tree().paused = false
 	world.free()
 
@@ -148,7 +172,7 @@ func _frames(count: int) -> void:
 ## `crop` of zero size means the whole viewport.
 func _save(file_name: String, crop: Rect2i = Rect2i()) -> void:
 	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img: Image = await Capture.grab(self)
 	if crop.size != Vector2i.ZERO:
 		img = img.get_region(crop)
 	var err := img.save_png(OUT_DIR.path_join(file_name))

@@ -47,8 +47,84 @@ static func generate(profile: WorldProfile, world_seed: int) -> WorldPlan:
 			profile.world_width - profile.divider_width, top,
 			profile.divider_width, profile.divider_thickness))
 
+	# Set pieces first, rows second: the rows have to know which bands of the
+	# shaft are already spoken for.
+	_plan_structures(profile, plan, max_depth)
 	_plan_platforms(profile, plan, max_depth, dividers_y)
 	return plan
+
+
+## One set piece per level, from the profile's list. Three draws per level, made
+## whether or not the piece ends up fitting, so the stream has the same shape
+## for every seed and adding a drawing to the list never shifts the rows of a
+## level that could not hold it.
+static func _plan_structures(profile: WorldProfile, plan: WorldPlan,
+		max_depth: float) -> void:
+	if profile.structures.is_empty():
+		return
+	var previous := -1
+	for level in range(profile.structure_first_level, profile.level_count + 1):
+		var index := randi_range(0, profile.structures.size() - 1) # draw 1: which
+		var where := randf() # draw 2: how high in the level
+		var mirrored := randf() < 0.5 # draw 3: which way round
+		# Never the same shape twice running. A step rather than a re-roll, so
+		# it costs no draw.
+		if index == previous and profile.structures.size() > 1:
+			index = (index + 1) % profile.structures.size()
+		previous = index
+		var def := profile.structures[index]
+		if def == null or def.rows().is_empty():
+			continue
+
+		# The band of this level a piece may stand in: clear of the dividers at
+		# both ends, clear of the floor's own run-up on level 1, and clear of
+		# the finish line on the last.
+		var level_bottom := max_depth - (level - 1) * profile.level_height
+		var level_top := level_bottom - profile.level_height
+		var keep_out := profile.divider_clearance + profile.structure_clearance
+		# The lowest row is a platform with a thickness, and that thickness is
+		# inside the band — without it the band reaches 32 px into the clearance
+		# it was supposed to be keeping.
+		var lowest := level_bottom - profile.platform_height \
+				- (profile.row_start_offset if level == 1 else keep_out)
+		var top_keep_out := keep_out
+		if level == profile.level_count:
+			top_keep_out = maxf(keep_out,
+				profile.victory_y + profile.structure_finish_clearance)
+		var highest := level_top + top_keep_out + def.span()
+		if highest > lowest:
+			continue # does not fit; the draws above were still made
+		_place_structure(profile, plan, def, level, lerpf(lowest, highest, where),
+			mirrored and def.mirrorable)
+
+
+## Turn one drawing into platforms. `bottom_y` is where its lowest row stands.
+static func _place_structure(profile: WorldProfile, plan: WorldPlan, def: StructureDef,
+		level: int, bottom_y: float, mirrored: bool) -> void:
+	var rows := def.rows()
+	var columns := def.columns()
+	# Centred in the shaft, on the block grid.
+	var left := (profile.world_width - columns * profile.block_width) / 2.0
+	for r in rows.size():
+		var row := rows[r]
+		if mirrored:
+			# Pad before reversing: a row shorter than the drawing is wide would
+			# otherwise slide to the other wall instead of mirroring in place.
+			row = row.rpad(columns, ".").reverse()
+		var y := bottom_y - (rows.size() - 1 - r) * def.row_height
+		for run in StructureDef.runs_in(row):
+			plan.add_static(WorldPlan.Kind.PLATFORM, Rect2(
+				left + run.x * profile.block_width, y,
+				run.y * profile.block_width, profile.platform_height))
+
+	var band := WorldPlan.StructureBand.new()
+	band.id = def.id
+	band.level = level
+	band.mirrored = mirrored
+	var top_y := bottom_y - def.span()
+	band.rect = Rect2(0.0, top_y - profile.structure_clearance, profile.world_width,
+		def.span() + profile.platform_height + 2.0 * profile.structure_clearance)
+	plan.structures.append(band)
 
 
 ## Platform rows, bottom to top. This is the only section that draws.
@@ -72,6 +148,20 @@ static func _plan_platforms(profile: WorldProfile,
 			plan.free_zones.append(Rect2(0.0, current_y, profile.world_width, step_y))
 			continue
 
+		# Rows inside a set piece's band are suppressed the same way, and for the
+		# same reason before the chance draw: a suppressed row consumes nothing.
+		# The jitter is counted in, so a row just outside cannot wobble back in.
+		var in_structure := false
+		for band in plan.structures:
+			var band_top := band.rect.position.y - profile.row_jitter
+			var band_bottom := band.rect.end.y + profile.row_jitter
+			if current_y > band_top and current_y < band_bottom:
+				in_structure = true
+				break
+		if in_structure:
+			current_y -= step_y
+			continue
+
 		var chance := lerpf(profile.row_chance_bottom, profile.row_chance_top, progress)
 		if randf() < chance: # draw 1: does this row spawn
 			var max_plats := int(lerpf(profile.per_row_bottom, profile.per_row_top, progress))
@@ -82,7 +172,8 @@ static func _plan_platforms(profile: WorldProfile,
 				var blocks := randi_range(profile.blocks_min, maxi(profile.blocks_min, max_b)) # draw 3
 				var w := blocks * profile.block_width
 
-				var x := randf_range(profile.side_margin, profile.world_width - profile.side_margin - w) # draw 4
+				var x := randf_range(profile.side_margin,
+					profile.world_width - profile.side_margin - w) # draw 4
 				var type_roll := randf() # draw 5
 				var p_y := current_y + randf_range(-profile.row_jitter, profile.row_jitter) # draw 6
 

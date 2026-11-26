@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/cyn_strike.tres" id="6_strike"]
 [ext_resource type="Resource" path="res://data/upgrades/cyn_shockwave.tres" id="7_shock"]
 [ext_resource type="Resource" path="res://data/upgrades/cyn_max_hp.tres" id="8_hp"]
+[ext_resource type="Resource" path="res://data/upgrades/air_dash.tres" id="9_dash"]
 
 [resource]
 resource_name = "cyn"
@@ -24,4 +25,4 @@ base_jumps = 1
 attack_scene = ExtResource("4_attack")
 attack_cooldown = 0.45
 attack_sound = &"strike"
-upgrades = Array[ExtResource("2_upgrade")]([ExtResource("5_jump"), ExtResource("6_strike"), ExtResource("7_shock"), ExtResource("8_hp")])
+upgrades = Array[ExtResource("2_upgrade")]([ExtResource("5_jump"), ExtResource("6_strike"), ExtResource("7_shock"), ExtResource("8_hp"), ExtResource("9_dash")])

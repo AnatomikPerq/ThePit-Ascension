@@ -18,6 +18,7 @@ enum Effect {
 	SHOCKWAVE, ## unlock the radial blast
 	MAX_HP, ## one more heart, and a full heal with it
 	RANGED, ## unlock the character's own shot
+	AIR_DASH, ## unlock the burst sideways
 }
 
 ## Stable id, for saves and for talking about one in a log. Never shown.
@@ -27,3 +28,12 @@ enum Effect {
 ## The smaller line under it. Empty is fine.
 @export_multiline var subtitle: String = ""
 @export var effect: Effect = Effect.EXTRA_JUMP
+
+@export_group("Presentation")
+## The drawing on the upgrade card and, for an upgrade that has a button, on the
+## HUD chip. Presentation only: nothing in the simulation reads it.
+@export var icon: Texture2D
+## The key or button that uses it, as printed for the player — "LMB", "SHIFT".
+## Empty means the upgrade is passive (a heart, an extra jump) and gets no chip
+## with a cooldown on it.
+@export var key_hint: String = ""

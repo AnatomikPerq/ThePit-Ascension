@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WorldTheme" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="WorldTheme" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://src/world/world_theme.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/sprites/wall_map.png" id="2_wall"]
@@ -7,8 +7,28 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/platform_part.png" id="5_platform"]
 
 [sub_resource type="Gradient" id="Gradient_bg"]
-offsets = PackedFloat32Array(0, 0.333333, 0.666667, 1)
-colors = PackedColorArray(0.14, 0.02, 0.02, 1, 0.1, 0.03, 0.1, 1, 0.04, 0.05, 0.13, 1, 0.08, 0.11, 0.2, 1)
+offsets = PackedFloat32Array(0, 0.22, 0.29, 0.47, 0.54, 0.72, 0.79, 0.93, 1)
+colors = PackedColorArray(0.15, 0.025, 0.02, 1, 0.14, 0.02, 0.03, 1, 0.1, 0.03, 0.11, 1, 0.09, 0.03, 0.12, 1, 0.035, 0.05, 0.14, 1, 0.04, 0.06, 0.16, 1, 0.09, 0.13, 0.24, 1, 0.16, 0.21, 0.33, 1, 0.2, 0.26, 0.38, 1)
+
+[sub_resource type="Gradient" id="Gradient_ambient"]
+offsets = PackedFloat32Array(0, 0.22, 0.29, 0.47, 0.54, 0.72, 0.79, 0.93, 1)
+colors = PackedColorArray(0.86, 0.68, 0.64, 1, 0.86, 0.68, 0.65, 1, 0.76, 0.66, 0.88, 1, 0.76, 0.67, 0.9, 1, 0.66, 0.76, 0.94, 1, 0.68, 0.78, 0.95, 1, 0.84, 0.9, 1, 1, 0.95, 0.98, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="Gradient" id="Gradient_fog"]
+offsets = PackedFloat32Array(0, 0.22, 0.29, 0.47, 0.54, 0.72, 0.79, 0.93, 1)
+colors = PackedColorArray(0.23, 0.05, 0.035, 1, 0.21, 0.04, 0.05, 1, 0.15, 0.055, 0.17, 1, 0.14, 0.055, 0.18, 1, 0.06, 0.085, 0.21, 1, 0.065, 0.1, 0.24, 1, 0.14, 0.19, 0.33, 1, 0.23, 0.29, 0.43, 1, 0.28, 0.35, 0.49, 1)
+
+[sub_resource type="Gradient" id="Gradient_tint"]
+offsets = PackedFloat32Array(0, 0.22, 0.29, 0.47, 0.54, 0.72, 0.79, 1)
+colors = PackedColorArray(1, 0.52, 0.42, 1, 1, 0.5, 0.45, 1, 0.86, 0.58, 1, 1, 0.84, 0.6, 1, 1, 0.58, 0.76, 1, 1, 0.6, 0.8, 1, 1, 0.82, 0.9, 1, 1, 0.9, 0.95, 1, 1)
+
+[sub_resource type="Gradient" id="Gradient_lamp"]
+offsets = PackedFloat32Array(0, 0.22, 0.29, 0.47, 0.54, 0.72, 0.79, 0.93, 1)
+colors = PackedColorArray(1, 0.8, 0.56, 0.5, 1, 0.8, 0.56, 0.5, 1, 0.82, 0.7, 0.46, 1, 0.82, 0.7, 0.46, 1, 0.9, 0.76, 0.42, 1, 0.9, 0.76, 0.4, 1, 0.94, 0.86, 0.22, 1, 0.96, 0.9, 0.06, 1, 1, 1, 0)
+
+[sub_resource type="Gradient" id="Gradient_motes"]
+offsets = PackedFloat32Array(0, 0.22, 0.29, 0.47, 0.54, 0.72, 0.79, 1)
+colors = PackedColorArray(1, 0.55, 0.25, 1, 1, 0.5, 0.28, 1, 1, 0.45, 0.8, 1, 0.9, 0.45, 0.9, 1, 0.5, 0.72, 1, 1, 0.55, 0.78, 1, 1, 0.86, 0.93, 1, 1, 0.95, 0.98, 1, 1)
 
 [resource]
 resource_name = "pit_theme"
@@ -19,3 +39,9 @@ floor_texture = ExtResource("3_floor")
 divider_texture = ExtResource("4_divider")
 platform_texture = ExtResource("5_platform")
 background_by_ascent = SubResource("Gradient_bg")
+ambient_by_ascent = SubResource("Gradient_ambient")
+fog_by_ascent = SubResource("Gradient_fog")
+backdrop_tint_by_ascent = SubResource("Gradient_tint")
+lamp_by_ascent = SubResource("Gradient_lamp")
+motes_by_ascent = SubResource("Gradient_motes")
+level_titles = PackedStringArray("ROCK BOTTOM", "THE DREGS", "SCRAP HEAP", "THE BONEYARD", "COLD STORAGE", "THE CHUTE", "FIRST LIGHT", "THE RIM")

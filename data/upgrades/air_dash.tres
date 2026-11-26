@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/defs/upgrade_def.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/air_dash.png" id="2_icon"]
+
+[resource]
+resource_name = "air_dash"
+script = ExtResource("1_script")
+id = &"air_dash"
+title = "AIR DASH"
+subtitle = "A burst sideways, once per jump"
+effect = 5
+icon = ExtResource("2_icon")
+key_hint = "SHIFT"

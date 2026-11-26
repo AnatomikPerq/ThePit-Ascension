@@ -102,7 +102,7 @@ There is no second implementation of moderation for any of them to get wrong.
 | `player <name>` | everything known about one connected player |
 | `kick` · `ban` · `unban` · `mute` · `warn` · `move` | moderation |
 | `bans` | every ban in force |
-| `room open` · `room close` · `room start` · `room restart` · `room set` | rooms |
+| `room open` · `room close` · `room start` · `room restart` · `room set` · `room oil` | rooms. `room oil <id>` drops an oil canister on every climber in a running room — for an event, and it is how the roommate probe makes a server produce one |
 | `account list` · `account info` · `account register` · `account role` | accounts |
 | `op` · `deop` | the short forms of `account role` |
 | `get <key>` · `set <key> <value>` · `config [filter]` | settings, live |

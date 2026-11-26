@@ -15,6 +15,39 @@ signal run_ended
 ## How far above the avatar the camera looks. The climb is upward, so the useful
 ## half of the screen is the half above you.
 const CAMERA_BASE_OFFSET := Vector2(0, -180)
+## Falling is the one time that is backwards: what matters is under you, and the
+## camera's own smoothing leaves a falling avatar trailing towards the bottom
+## edge of the screen — measured at terminal velocity, 77 px of view left below
+## her. So while she is falling the view slides DOWN by up to this much on top
+## of the base offset: 340 takes it from 180 above her to 160 below, which puts
+## 340 px of the level back under her feet.
+##
+## Every number here was read off `tools/look_check.tscn -- <dir> fall`, which
+## prints where she is on the screen through a long fall and a dive. Retune
+## against that, not by feel.
+const CAMERA_FALL_LOOK: float = 340.0
+## A dash-down is twice as fast as any fall and the smoothing lags twice as far
+## behind it, so it gets a longer look: with this she holds about 400 px of view
+## below her at 3600 px/s, where she used to leave the bottom of the screen.
+const CAMERA_DIVE_LOOK: float = 620.0
+## What counts as falling, in px/s. Just under terminal velocity — which every
+## ordinary jump also touches for an instant on the way back down, hence:
+const CAMERA_FALL_SPEED: float = 1700.0
+## … she has to have been at it for this long before the camera reacts, and the
+## look then arrives over CAMERA_FALL_RAMP more seconds. A jump lands inside the
+## patience, so hopping between platforms never moves the view at all.
+const CAMERA_FALL_PATIENCE: float = 0.1
+const CAMERA_FALL_RAMP: float = 0.18
+## A dive needs no patience: it is a decision, not an accident. Between these
+## two downward speeds the dive's look fades in.
+const CAMERA_DIVE_FROM: float = 2200.0
+const CAMERA_DIVE_FULL: float = 3200.0
+## How fast the view goes down and comes back, in e-folds per second, and the
+## floor under that in px/s so it ARRIVES — an exponential never quite does, and
+## the camera has to rest exactly on its base offset.
+const CAMERA_LOOK_IN: float = 9.0
+const CAMERA_LOOK_OUT: float = 4.5
+const CAMERA_LOOK_SETTLE: float = 60.0
 const PLAYER_SCENE: PackedScene = preload("res://scenes/Player.tscn")
 const CONFETTI_BURST: BurstPreset = preload("res://data/fx/confetti.tres")
 
@@ -84,6 +117,10 @@ var show_debug: bool = false
 var debug_free_zones: Array[Rect2] = []
 
 var bg_time: float = 0.0
+## The camera's look-ahead while falling: how long the local avatar has been at
+## falling speed, and how far down the view has got. See _fall_look.
+var _falling_for: float = 0.0
+var _fall_look_now: float = 0.0
 ## Set on every machine when the session's run ends (someone reached the
 ## surface, or everybody went down). Stops the host simulation and further
 ## milestones.
@@ -108,6 +145,10 @@ var _session_over: bool = false
 ## it costs a hidden node and nothing else in solo play. A moderator should not
 ## have to leave the pit to deal with somebody who is in it.
 @onready var admin_panel: CanvasLayer = $AdminPanel
+## Everything that is there to be looked at rather than stood on: backdrop,
+## darkness, glow, the sky over the mouth of the pit. World tells it two things —
+## what was built, and how far up the eye is — and a server tells it to go away.
+@onready var atmosphere: Atmosphere = $Atmosphere
 
 
 func _ready() -> void:
@@ -153,8 +194,11 @@ func _ready() -> void:
 		_strip_presentation()
 		return
 
+	hud.setup_track(profile.upgrade_fractions, profile.level_count)
+	pause_overlay.set_seed(world_seed)
 	if is_instance_valid(player):
 		hud.build_hp_bar(player.max_health, player.health)
+		_announce_level(1)
 	else:
 		# Nobody to climb with: this peer joined to watch.
 		_enter_spectator(Vector2(profile.world_width / 2.0, max_depth - 400.0))
@@ -178,6 +222,10 @@ func _ready() -> void:
 
 	# Set background
 	RenderingServer.set_default_clear_color(profile.theme.background_by_ascent.sample(0.0))
+	# Dress what was just built, and put the very first frame in the right mood
+	# rather than one frame of whatever the scenes were authored with.
+	atmosphere.dress(profile, platforms_node, world_seed)
+	_update_background()
 
 
 ## Everything a room on a dedicated server has no use for. Turned off rather
@@ -198,6 +246,7 @@ func _strip_presentation() -> void:
 	spectator.process_mode = Node.PROCESS_MODE_DISABLED
 	admin_panel.visible = false
 	admin_panel.process_mode = Node.PROCESS_MODE_DISABLED
+	atmosphere.strip()
 
 
 func _exit_tree() -> void:
@@ -255,6 +304,9 @@ func _process(delta: float) -> void:
 		_try_revive()
 
 	hud.update(player, max_depth, delta)
+	if session.active:
+		# Where everybody else is on the climb, on the bar down the right edge.
+		hud.update_rivals(players, max_depth)
 
 	if show_debug:
 		queue_redraw()
@@ -268,8 +320,34 @@ func _update_camera(delta: float) -> void:
 		spectator.step(delta)
 	elif is_instance_valid(player):
 		camera.global_position = player.global_position
-	camera.offset = CAMERA_BASE_OFFSET + Fx.get_shake_offset()
+	camera.offset = CAMERA_BASE_OFFSET + Vector2(0.0, _fall_look(delta)) + Fx.get_shake_offset()
 	Fx.listener_position = camera.global_position
+
+
+## How far below its usual place the view is looking right now, in pixels. Zero
+## for everything except a long fall or a dive — see the CAMERA_FALL_* numbers
+## for why each of those is what it is.
+##
+## Local and cosmetic: it reads this machine's own avatar and moves this
+## machine's own camera. Nothing about it is shared, so the accumulator below is
+## not the kind the "physics tick, never a float" rule is about.
+func _fall_look(delta: float) -> float:
+	var wanted := 0.0
+	var falling: bool = not spectator.active and is_instance_valid(player) \
+			and not player.flying and not player.is_downed
+	if falling and player.velocity.y >= CAMERA_FALL_SPEED:
+		_falling_for += delta
+		wanted = maxf(
+			CAMERA_FALL_LOOK * smoothstep(CAMERA_FALL_PATIENCE,
+				CAMERA_FALL_PATIENCE + CAMERA_FALL_RAMP, _falling_for),
+			CAMERA_DIVE_LOOK * smoothstep(CAMERA_DIVE_FROM, CAMERA_DIVE_FULL,
+				player.velocity.y))
+	else:
+		_falling_for = 0.0
+	var rate := CAMERA_LOOK_IN if wanted > _fall_look_now else CAMERA_LOOK_OUT
+	_fall_look_now = lerpf(_fall_look_now, wanted, 1.0 - exp(-rate * delta))
+	_fall_look_now = move_toward(_fall_look_now, wanted, CAMERA_LOOK_SETTLE * delta)
+	return _fall_look_now
 
 
 func _eye_position() -> Vector2:
@@ -308,6 +386,10 @@ func _update_background() -> void:
 	# Subtle slow "breathing" of the depths.
 	c = c.lightened(0.04 * (0.5 + 0.5 * sin(bg_time * 0.35)))
 	RenderingServer.set_default_clear_color(c)
+	# The same axis drives everything else that changes with the climb: the air
+	# behind the level, how dark the level itself is, and the lamps on it.
+	atmosphere.set_ascent(ascent)
+	atmosphere.light(players.values())
 
 
 # ── Public API (used by UIInputHandler and the UI scenes) ───────────────────
@@ -395,9 +477,7 @@ func _check_zones() -> void:
 			if avatar.global_position.y < milestones[i]:
 				milestones.remove_at(i)
 				run.add_score(250, Vector2.INF, Color.WHITE, peer_id)
-				var level := clampi(
-					int((max_depth - avatar.global_position.y) / profile.level_height) + 1,
-					1, profile.level_count)
+				var level := _level_at(avatar.global_position.y)
 				if peer_id == Game.local_peer_id:
 					_zone_notice(level)
 				elif session.active:
@@ -407,8 +487,19 @@ func _check_zones() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _zone_notice(level: int) -> void:
-	show_notification("LEVEL %d / %d" % [level, profile.level_count])
+	_announce_level(level)
 	Audio.play(&"zone")
+
+
+## Which level a height is in, counting from 1 at the bottom of the pit.
+func _level_at(y: float) -> int:
+	return clampi(int((max_depth - y) / profile.level_height) + 1, 1, profile.level_count)
+
+
+## The banner that names the level the local climber is now in. Also shown once
+## when the run starts, which is why the sound is not in here.
+func _announce_level(level: int) -> void:
+	hud.show_level_banner(level, profile.level_count, profile.theme.title_for_level(level))
 
 
 func _check_victory() -> void:
@@ -450,7 +541,7 @@ func _end_session_wiped() -> void:
 	_leave_spectator()
 	state = GameState.GAME_OVER
 	game_over_screen.get_node(^"Title").text = "EVERYBODY IS DOWN"
-	game_over_screen.show_with(_stats_text(Game.finish_run()))
+	_show_end(game_over_screen, _summary())
 
 
 ## The shared run is over: somebody reached the surface. In co-op that is a
@@ -468,14 +559,12 @@ func _end_session(winner_peer: int) -> void:
 	if session.is_versus() and not won:
 		state = GameState.GAME_OVER
 		game_over_screen.get_node(^"Title").text = "RACE OVER"
-		game_over_screen.show_with(
-			"PLAYER %d WON THE RACE\n\n" % winner_peer + _stats_text(Game.finish_run()))
+		_show_end(game_over_screen, _summary("PLAYER %d WON THE RACE" % winner_peer))
 	else:
 		state = GameState.VICTORY
-		var text := _stats_text(Game.finish_run())
-		if not won:
-			text = "PLAYER %d REACHED THE SURFACE FIRST\n\n" % winner_peer + text
-		victory_screen.show_with(text)
+		# In co-op the team's win is everybody's win, whoever touched the top.
+		var headline := "" if won else "PLAYER %d REACHED THE SURFACE FIRST" % winner_peer
+		_show_end(victory_screen, _summary(headline, true))
 		Audio.play(&"win")
 		_confetti()
 
@@ -541,11 +630,14 @@ func _apply_upgrade(def: UpgradeDef) -> void:
 			player.has_shockwave = true
 		UpgradeDef.Effect.RANGED:
 			player.has_ranged = true
+		UpgradeDef.Effect.AIR_DASH:
+			player.has_air_dash = true
 		UpgradeDef.Effect.MAX_HP:
 			player.max_health += 1
 			player.health = player.max_health
 			hud.build_hp_bar(player.max_health, player.health)
 			Audio.play(&"heal")
+	hud.ability_unlocked(def)
 	show_notification("UNLOCKED: %s" % def.title)
 
 
@@ -674,29 +766,52 @@ func _leave_spectator() -> void:
 
 
 # ── End of run ──────────────────────────────────────────────────────────────
-func _stats_text(new_record: bool) -> String:
+## Put an end screen up. The HUD goes away under it: everything it was saying
+## is on the card now, said properly, and its banner and its last notification
+## would otherwise be read straight through the title.
+func _show_end(screen: EndScreen, summary: RunSummary) -> void:
+	hud.visible = false
+	screen.show_summary(summary)
+
+
+## What this machine's run came to, for the end screen.
+##
+## `keep` is whether the run goes on the books — the machine's best score and the
+## climber's own records. It is always true in play; the UI harness passes false,
+## because photographing an end screen must not overwrite the developer's real
+## save.
+func _summary(headline: String = "", won: bool = false, keep: bool = true) -> RunSummary:
+	var out := RunSummary.new()
+	out.headline = headline
+	out.won = won
+	out.time_text = run.run_time_text()
+	out.world_seed = world_seed
+	out.level_count = profile.level_count
 	var mine := run.local_run()
 	if mine == null:
 		# A peer that joined to watch has no run of its own to report.
-		return "TIME %s" % run.run_time_text()
-	var depth_now := 0
+		out.watching = true
+		return out
+	out.score = mine.score
+	out.kills = mine.kills
+	out.max_combo = mine.max_combo
 	if is_instance_valid(player):
-		depth_now = int(player.global_position.y)
-	var text := "SCORE %d\nKILLS %d      MAX COMBO x%d\nDEPTH %d      TIME %s\n" % [
-		mine.score, mine.kills, mine.max_combo, depth_now, run.run_time_text(),
-	]
-	if new_record:
-		text += "NEW RECORD!"
-	else:
-		text += "BEST %d" % Game.best_score
-	# The way out used to be spelled out here; the end screen's own buttons and
-	# hint line carry it now, for every mode.
-	return text
+		out.depth = int(player.global_position.y)
+		out.ascent = clampf(1.0 - player.global_position.y / max_depth, 0.0, 1.0)
+		out.level = _level_at(player.global_position.y)
+		out.level_title = profile.theme.title_for_level(out.level)
+		if player.character != null:
+			out.character = player.character.id
+	if keep:
+		out.new_record = Game.finish_run(out.character, out.ascent, won)
+	out.best_score = Game.best_score
+	out.best_ascent = maxf(Game.record_of(out.character).best_ascent, out.ascent)
+	return out
 
 
 func _show_victory() -> void:
 	run.add_score(2000)
-	victory_screen.show_with(_stats_text(Game.finish_run()))
+	_show_end(victory_screen, _summary("", true))
 	Audio.play(&"win")
 	_confetti()
 
@@ -814,7 +929,7 @@ func _on_session_closed(_reason: String) -> void:
 
 func _on_player_died() -> void:
 	state = GameState.GAME_OVER
-	game_over_screen.show_with(_stats_text(Game.finish_run()))
+	_show_end(game_over_screen, _summary())
 
 
 ## Out of hearts in a session. The run is not over — the body is lying on a

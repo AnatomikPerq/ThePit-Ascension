@@ -17,7 +17,7 @@ extends Node
 @export var world_path: NodePath = NodePath("../..")
 
 const UPGRADE_ACTIONS: Array[StringName] = [
-	&"upgrade_1", &"upgrade_2", &"upgrade_3", &"upgrade_4",
+	&"upgrade_1", &"upgrade_2", &"upgrade_3", &"upgrade_4", &"upgrade_5",
 ]
 
 @onready var world: Node = get_node_or_null(world_path)

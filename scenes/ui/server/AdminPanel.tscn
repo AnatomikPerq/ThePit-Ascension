@@ -38,32 +38,29 @@ theme_override_constants/separation = 14
 [node name="Title" type="Label" parent="Panel/Layout/Head"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
-theme_override_font_sizes/font_size = 30
+theme_type_variation = &"Heading"
 text = "SERVER"
 
 [node name="FilterEdit" type="LineEdit" parent="Panel/Layout/Head"]
 custom_minimum_size = Vector2(280, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
 placeholder_text = "filter"
 
 [node name="RefreshBtn" type="Button" parent="Panel/Layout/Head"]
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_type_variation = &"SmallButton"
 text = "REFRESH"
 
 [node name="CloseBtn" type="Button" parent="Panel/Layout/Head"]
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_type_variation = &"SmallButton"
 text = "CLOSE  (ESC)"
 
 [node name="Tabs" type="TabContainer" parent="Panel/Layout"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 20
 
 [node name="OVERVIEW" type="MarginContainer" parent="Panel/Layout/Tabs"]
 layout_mode = 2
@@ -164,12 +161,10 @@ layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
 scroll_following = true
-theme_override_font_sizes/normal_font_size = 17
 
 [node name="Input" type="LineEdit" parent="Panel/Layout/Tabs/CONSOLE"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
 placeholder_text = "a command — try 'help'"
 
 [node name="Ticker" type="Timer" parent="."]

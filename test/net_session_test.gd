@@ -43,7 +43,7 @@ func test_coop_end_is_a_shared_victory() -> void:
 	assert_bool(_w.victory_screen.visible) \
 		.override_failure_message("co-op: everyone should see the victory screen").is_true()
 	assert_bool(_w.game_over_screen.visible).is_false()
-	assert_str(_w.victory_screen.get_node("Stats").text) \
+	assert_str(_w.victory_screen.headline.text) \
 		.contains("PLAYER 999 REACHED THE SURFACE FIRST")
 
 
@@ -54,7 +54,7 @@ func test_race_loss_shows_race_over_not_victory() -> void:
 		.override_failure_message("race: a loser must not see the victory screen").is_true()
 	assert_bool(_w.victory_screen.visible).is_false()
 	assert_str(_w.game_over_screen.get_node("Title").text).is_equal("RACE OVER")
-	assert_str(_w.game_over_screen.get_node("Stats").text).contains("PLAYER 999 WON THE RACE")
+	assert_str(_w.game_over_screen.headline.text).contains("PLAYER 999 WON THE RACE")
 
 
 func test_race_winner_sees_victory() -> void:

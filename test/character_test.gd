@@ -1,10 +1,10 @@
 extends GdUnitTestSuite
-## Two climbers, one Player script.
+## Three climbers, one Player script.
 ##
 ## The rule this suite exists to hold: nothing outside CharacterDef decides who
 ## it is steering. Hearts, jump strength, how many jumps come free, which attack
 ## scene and which upgrades are offered are all fields on a resource, and the
-## two characters differ only in those fields. Anything that starts branching on
+## characters differ only in those fields. Anything that starts branching on
 ## an id somewhere will show up here as a test that has to be told which
 ## character it is testing.
 
@@ -85,7 +85,7 @@ func test_a_mounted_weapon_comes_with_its_stats() -> void:
 			.is_not_null()
 
 
-# ── What the two climbers actually are ──────────────────────────────────────
+# ── What the climbers actually are ──────────────────────────────────────────
 func test_cyn_is_five_hearts_and_one_jump() -> void:
 	var cyn := _avatar(&"cyn")
 	assert_int(cyn.max_health).is_equal(5)

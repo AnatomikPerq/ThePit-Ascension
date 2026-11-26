@@ -1,0 +1,131 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/ui/settings_panel.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/OptionSlider.tscn" id="3_slider"]
+[ext_resource type="PackedScene" path="res://scenes/ui/OptionToggle.tscn" id="4_toggle"]
+
+[node name="SettingsPanel" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+first_focus = NodePath("Frame/Box/Rows/Master/Slider")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.01, 0.03, 0.82)
+
+[node name="Frame" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -390.0
+offset_right = 460.0
+offset_bottom = 390.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"HazardPanel"
+
+[node name="Box" type="VBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Frame/Box"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="Rows" type="VBoxContainer" parent="Frame/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Sound" type="Label" parent="Frame/Box/Rows"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "SOUND"
+
+[node name="Master" parent="Frame/Box/Rows" instance=ExtResource("3_slider")]
+layout_mode = 2
+key = &"master_volume"
+title = "EVERYTHING"
+preview_sound = &"ui_click"
+
+[node name="Sfx" parent="Frame/Box/Rows" instance=ExtResource("3_slider")]
+layout_mode = 2
+key = &"sfx_volume"
+title = "EFFECTS"
+preview_sound = &"jump"
+
+[node name="Music" parent="Frame/Box/Rows" instance=ExtResource("3_slider")]
+layout_mode = 2
+key = &"music_volume"
+title = "MUSIC"
+
+[node name="Ui" parent="Frame/Box/Rows" instance=ExtResource("3_slider")]
+layout_mode = 2
+key = &"ui_volume"
+title = "MENUS"
+preview_sound = &"ui_click"
+
+[node name="MusicOn" parent="Frame/Box/Rows" instance=ExtResource("4_toggle")]
+layout_mode = 2
+key = &"music_enabled"
+title = "MUSIC PLAYING"
+
+[node name="Picture" type="Label" parent="Frame/Box/Rows"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "PICTURE"
+
+[node name="Fullscreen" parent="Frame/Box/Rows" instance=ExtResource("4_toggle")]
+layout_mode = 2
+key = &"fullscreen"
+title = "FULL SCREEN"
+
+[node name="Shake" parent="Frame/Box/Rows" instance=ExtResource("3_slider")]
+layout_mode = 2
+key = &"screen_shake"
+title = "SCREEN SHAKE"
+
+[node name="Flashes" parent="Frame/Box/Rows" instance=ExtResource("3_slider")]
+layout_mode = 2
+key = &"flashes"
+title = "FLASHES"
+
+[node name="Fps" parent="Frame/Box/Rows" instance=ExtResource("4_toggle")]
+layout_mode = 2
+key = &"show_fps"
+title = "SHOW FPS"
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Box"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ResetBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(380, 56)
+layout_mode = 2
+text = "RESET TO DEFAULTS"
+
+[node name="BackBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+text = "BACK"

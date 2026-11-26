@@ -1,28 +1,7 @@
-[gd_scene load_steps=7 format=3 uid="uid://cuireviveprompt01"]
+[gd_scene load_steps=5 format=3 uid="uid://cuireviveprompt01"]
 
 [ext_resource type="Script" path="res://src/ui/revive_prompt.gd" id="1_script"]
 [ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plaque"]
-bg_color = Color(0.07, 0.04, 0.06, 0.92)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.98, 0.8, 0.3, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0.98, 0.8, 0.3, 0.18)
-shadow_size = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key"]
-bg_color = Color(0.98, 0.8, 0.3, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="Animation" id="Animation_appear"]
 resource_name = "appear"
@@ -161,13 +140,13 @@ script = ExtResource("1_script")
 [node name="Pivot" type="Node2D" parent="."]
 
 [node name="Body" type="Control" parent="Pivot"]
-custom_minimum_size = Vector2(232, 62)
+custom_minimum_size = Vector2(264, 68)
 layout_mode = 3
 anchors_preset = 0
-offset_left = -116.0
-offset_top = -31.0
-offset_right = 116.0
-offset_bottom = 31.0
+offset_left = -132.0
+offset_top = -34.0
+offset_right = 132.0
+offset_bottom = 34.0
 mouse_filter = 2
 theme = ExtResource("2_theme")
 
@@ -179,26 +158,27 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_plaque")
+theme_type_variation = &"Plaque"
 
 [node name="Key" type="Panel" parent="Pivot/Body"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 50.0
-offset_bottom = 50.0
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 54.0
+offset_bottom = 56.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_key")
+theme_type_variation = &"KeyCap"
 
 [node name="Letter" type="Label" parent="Pivot/Body/Key"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.09, 0.04, 0.05, 1)
+theme_type_variation = &"KeyLabel"
 theme_override_font_sizes/font_size = 24
 text = "E"
 horizontal_alignment = 1
@@ -206,10 +186,10 @@ vertical_alignment = 1
 
 [node name="Title" type="Label" parent="Pivot/Body"]
 layout_mode = 0
-offset_left = 60.0
-offset_top = 8.0
-offset_right = 222.0
-offset_bottom = 36.0
+offset_left = 68.0
+offset_top = 6.0
+offset_right = 252.0
+offset_bottom = 39.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
 theme_override_font_sizes/font_size = 24
@@ -217,14 +197,13 @@ text = "REVIVE"
 vertical_alignment = 1
 
 [node name="Cost" type="Label" parent="Pivot/Body"]
-modulate = Color(1, 1, 1, 0.6)
 layout_mode = 0
-offset_left = 61.0
-offset_top = 34.0
-offset_right = 222.0
-offset_bottom = 54.0
+offset_left = 68.0
+offset_top = 38.0
+offset_right = 256.0
+offset_bottom = 60.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"Hint"
 text = "COSTS ONE HEART"
 vertical_alignment = 1
 

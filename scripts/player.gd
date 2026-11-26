@@ -16,6 +16,16 @@ const DASH_SPEED: float = 3600.0 # 30 * 60 * 2
 const FLIGHT_SPEED: float = 1000.0 # 500 * 2
 const KNOCKBACK_FORCE: float = -1200.0 # -10 * 60 * 2
 const HARD_LANDING_SPEED: float = 900.0 # fall speed that kicks up dust
+## Letting go of the jump button on the way up cuts what is left of the rise to
+## this fraction, so a tap is a hop and a hold is the whole jump. Only a jump the
+## player pressed for is ever cut — a trampoline, a stomp rebound and a knockback
+## all go exactly as high as they always did.
+const JUMP_CUT: float = 0.45
+## The burst sideways. Fast enough to cross the gap between two platforms in the
+## fraction of a second AirDashTimer allows, and less than half the dive.
+const AIR_DASH_SPEED: float = 1700.0
+## What an oil canister is worth to a climber with nothing to heal.
+const OIL_SCORE: int = 150
 ## Crush recovery: the pop that gets you out and the sideways shove a rival's
 ## hit adds on top of the usual knockback. The phase-through window itself is
 ## CrushRecoveryTimer's wait_time.
@@ -44,6 +54,11 @@ const SHOCKWAVE_SCENE: PackedScene = preload("res://scenes/Shockwave.tscn")
 const DOUBLE_JUMP_BURST: BurstPreset = preload("res://data/fx/double_jump.tres")
 const HURT_BURST: BurstPreset = preload("res://data/fx/player_hurt.tres")
 const DEATH_BURST: BurstPreset = preload("res://data/fx/player_death.tres")
+
+## The afterimages a dive and a burst leave. Different colours because they are
+## different things to read from across the pit: one is coming down on somebody.
+const DIVE_GHOST := Color(0.6, 0.85, 1.0, 0.45)
+const AIR_DASH_GHOST := Color(1.0, 0.82, 0.5, 0.45)
 
 # ── Identity ────────────────────────────────────────────────────────────────
 ## Which climber this avatar is. World assigns it from the session roster before
@@ -92,6 +107,8 @@ var jump_count: int = 0
 var max_jumps: int = 1
 var has_attack: bool = false
 var has_shockwave: bool = false
+## The AIR_DASH unlock: a burst sideways, once per time off the ground.
+var has_air_dash: bool = false
 
 ## The RANGED unlock. A character whose weapon is a MOUNTED one rather than a
 ## projectile is told here rather than polled, because the weapon has a drawing
@@ -129,6 +146,11 @@ var dashing_down: bool = false:
 		if is_node_ready():
 			_arm_dash_box(value)
 
+## True for the fraction of a second the burst sideways lasts. Replicated for
+## one reason only — a puppet leaves the same trail its owner does. Nothing is
+## resolved against it: the burst is movement, not an attack.
+var air_dashing: bool = false
+
 var flying: bool = false
 var is_crushed: bool = false
 
@@ -151,6 +173,13 @@ var _puppet_anim: StringName = &""
 @onready var _sprite_y: float = $AnimatedSprite2D.position.y
 ## Outstanding sideways push — see shove().
 var _shove_x: float = 0.0
+## Which way the burst in progress is going: -1 or 1.
+var _air_dash_dir: float = 1.0
+## One burst per time off the ground. Landing — or coming down on an enemy's
+## head — hands it back.
+var _air_dash_spent: bool = false
+## The rise in progress came from the jump button and has not been cut yet.
+var _jump_cut_armed: bool = false
 
 # ── Node References ─────────────────────────────────────────────────────────
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -158,6 +187,14 @@ var _shove_x: float = 0.0
 @onready var inv_timer: Timer = $InvincibilityTimer
 @onready var crush_timer: Timer = $CrushRecoveryTimer
 @onready var coyote_timer: Timer = $CoyoteTimer
+## A jump pressed a moment before the ground is there still happens when it is.
+## The wait_time is the whole of the leniency.
+@onready var jump_buffer_timer: Timer = $JumpBufferTimer
+## How long a burst sideways lasts, and how soon the next one may start.
+@onready var air_dash_timer: Timer = $AirDashTimer
+@onready var air_dash_cd_timer: Timer = $AirDashCooldownTimer
+## The beat between two puffs of dust while running.
+@onready var step_dust_timer: Timer = $StepDustTimer
 @onready var strike_cd_timer: Timer = $StrikeCooldownTimer
 @onready var shockwave_cd_timer: Timer = $ShockwaveCooldownTimer
 @onready var ranged_cd_timer: Timer = $RangedCooldownTimer
@@ -298,6 +335,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		_handle_input()
 
+	if air_dashing:
+		_air_dash_step()
+
 	if not flying:
 		_apply_gravity(delta)
 
@@ -322,6 +362,7 @@ func _physics_process(delta: float) -> void:
 		if dashing_down:
 			dashing_down = false
 		jump_count = 0
+		_air_dash_spent = false
 	elif jump_count == 0:
 		# Airborne without having jumped — walked off a ledge, bounced, spawned.
 		# The ground jump is spent either way, so the air jumps that follow are
@@ -339,12 +380,7 @@ func _physics_process(delta: float) -> void:
 	if velocity.y < 0:
 		dashing_down = false
 
-	# Dash trail ghosts.
-	if dashing_down:
-		_trail_timer += delta
-		if _trail_timer >= 0.03:
-			_trail_timer = 0.0
-			Fx.ghost(sprite, Color(0.6, 0.85, 1.0, 0.45))
+	_leave_trail(delta)
 
 	if can_input and not invincible and not is_crushed:
 		if _crushed_by_geometry():
@@ -353,6 +389,7 @@ func _physics_process(delta: float) -> void:
 		_recover_from_crush()
 
 	_update_animation()
+	_kick_up_dust()
 
 
 ## Remote avatar: position, velocity and state flags arrive from the owning
@@ -363,11 +400,30 @@ func _puppet_process(delta: float) -> void:
 	if sprite.animation != _puppet_anim:
 		_puppet_anim = sprite.animation
 		sprite.play(_puppet_anim)
-	if dashing_down:
-		_trail_timer += delta
-		if _trail_timer >= 0.03:
-			_trail_timer = 0.0
-			Fx.ghost(sprite, Color(0.6, 0.85, 1.0, 0.45))
+	_leave_trail(delta)
+	_kick_up_dust()
+
+
+## A puff at the heels every stride or so. Read off the clip being played rather
+## than off velocity, so the owner and every puppet agree about when she is
+## running with nothing about it on the wire — the clip is already replicated.
+func _kick_up_dust() -> void:
+	if sprite.animation != &"running" or not step_dust_timer.is_stopped():
+		return
+	step_dust_timer.start()
+	Fx.dust(global_position + Vector2(0, 30), 3)
+
+
+## Afterimages behind a dive or a burst. The owner and every puppet run this
+## from the same two replicated flags, so the trail is seen everywhere with
+## nothing about it on the wire.
+func _leave_trail(delta: float) -> void:
+	if not dashing_down and not air_dashing:
+		return
+	_trail_timer += delta
+	if _trail_timer >= 0.03:
+		_trail_timer = 0.0
+		Fx.ghost(sprite, DIVE_GHOST if dashing_down else AIR_DASH_GHOST)
 
 
 ## A body with nobody in it: no input, no attacks, nothing can touch it. It
@@ -381,8 +437,8 @@ func _downed_process(delta: float) -> void:
 
 # ── Gravity ─────────────────────────────────────────────────────────────────
 func _apply_gravity(delta: float) -> void:
-	if dashing_down:
-		return # Gravity ignored while dashing down
+	if dashing_down or air_dashing:
+		return # a dive ignores gravity, and a burst sideways holds its height
 
 	velocity.y += GRAVITY * delta
 	if velocity.y > TERMINAL_VELOCITY:
@@ -425,7 +481,9 @@ func _handle_input() -> void:
 		_handle_flight_input()
 	else:
 		var dir := Input.get_axis("move_left", "move_right")
-		velocity.x = dir * SPEED
+		# A burst in progress owns the sideways speed until it is over.
+		if not air_dashing:
+			velocity.x = dir * SPEED
 
 		# Which way she is looking is which way she is running — unless a weapon
 		# is being aimed, in which case the weapon has already answered and this
@@ -437,12 +495,15 @@ func _handle_input() -> void:
 				facing_right = false
 
 		if Input.is_action_just_pressed("dash_down") and not is_on_floor():
+			air_dashing = false
 			dashing_down = true
 			velocity.y = DASH_SPEED
 			_squash(Vector2(1.5, 2.5))
 
-		if Input.is_action_just_pressed("jump"):
-			_try_jump()
+		if Input.is_action_just_pressed("air_dash") and has_air_dash:
+			_try_air_dash(dir)
+
+		_handle_jump_input()
 
 	# Attack. A mounted weapon that is out takes this button ahead of the melee
 	# swing — Uzi has no swing at all, so hers is the only one that answers, but
@@ -492,25 +553,130 @@ func jump_force() -> float:
 	return JUMP_FORCE * (character.jump_scale if character else 1.0)
 
 
-func _try_jump() -> void:
-	if flying:
+## The jump button, with the two leniencies a platformer owes its player.
+##
+## - **Buffer.** A press is remembered for JumpBufferTimer's wait_time, so a jump
+##   asked for a few frames before the feet touch down happens on the frame they
+##   do instead of being swallowed. In the air with a jump still in hand nothing
+##   changes: the press is honoured at once, exactly as before.
+## - **Height.** Releasing the button on the way up cuts the rest of the rise.
+##   The cut is armed only here, by a jump that came from the button, so calling
+##   _try_jump() directly — every suite that measures a jump does — still gets
+##   the full height the CharacterDef promises.
+func _handle_jump_input() -> void:
+	if Input.is_action_just_pressed("jump"):
+		jump_buffer_timer.start()
+	if not jump_buffer_timer.is_stopped() and _try_jump():
+		jump_buffer_timer.stop()
+		_jump_cut_armed = true
+	if not _jump_cut_armed:
 		return
+	if velocity.y >= 0.0:
+		_jump_cut_armed = false
+	elif not Input.is_action_pressed("jump"):
+		velocity.y *= JUMP_CUT
+		_jump_cut_armed = false
+
+
+## True if a jump happened.
+func _try_jump() -> bool:
+	if flying:
+		return false
 
 	if is_on_floor() or not coyote_timer.is_stopped():
 		velocity.y = jump_force()
 		jump_count = 1
 		coyote_timer.stop()
 		dashing_down = false
+		air_dashing = false
 		Fx.dust(global_position + Vector2(0, 30), 8)
 		Audio.play(&"jump")
 		_squash(Vector2(1.6, 2.4))
-	elif jump_count < max_jumps:
+		return true
+	if jump_count < max_jumps:
 		velocity.y = jump_force() * 0.9
 		jump_count += 1
 		dashing_down = false
+		air_dashing = false
 		Fx.burst(global_position + Vector2(0, 20), DOUBLE_JUMP_BURST)
 		Audio.play(&"double_jump")
 		_squash(Vector2(1.6, 2.4))
+		return true
+	return false
+
+
+# ── Air dash ────────────────────────────────────────────────────────────────
+## A burst sideways: the way she is steering, or the way she is facing when she
+## is not. It holds its height for as long as AirDashTimer runs, which is what
+## makes it a way across a gap rather than a faster run.
+##
+## One per time off the ground, handed back by landing or by coming down on an
+## enemy — so a stomp into a burst into another stomp is a chain, and hovering
+## across the whole pit on bursts alone is not. It is movement and nothing else:
+## no hitbox, no invincibility, and a rival in a race is not hurt by it.
+func _try_air_dash(dir: float) -> void:
+	if air_dashing or _air_dash_spent or is_crushed or not air_dash_cd_timer.is_stopped():
+		return
+	if absf(dir) > 0.1:
+		_air_dash_dir = signf(dir)
+	else:
+		_air_dash_dir = 1.0 if facing_right else -1.0
+	_air_dash_spent = not is_on_floor()
+	air_dashing = true
+	dashing_down = false
+	_jump_cut_armed = false
+	velocity = Vector2(_air_dash_dir * AIR_DASH_SPEED, 0.0)
+	air_dash_timer.start()
+	air_dash_cd_timer.start()
+	# The second jump's sample, pitched up: a burst is the same family of sound,
+	# and it is ours alone to hear, like every other thing this avatar does.
+	Audio.play(&"double_jump", 1.5)
+	Fx.burst(global_position, DOUBLE_JUMP_BURST)
+	_squash(Vector2(2.9, 1.4))
+
+
+## Every physics frame of a burst: hold the speed and the height, and stop the
+## moment the clock runs out or a wall is in the way.
+func _air_dash_step() -> void:
+	if air_dash_timer.is_stopped() or is_on_wall():
+		air_dashing = false
+		return
+	velocity = Vector2(_air_dash_dir * AIR_DASH_SPEED, 0.0)
+
+
+## Thrown back up off something she came down on — an enemy's head, a rival's.
+## The one place that answers "what does a successful stomp give back": the
+## dive is over and the burst sideways is in hand again.
+func rebound(speed: float) -> void:
+	velocity.y = speed
+	dashing_down = false
+	air_dashing = false
+	_air_dash_spent = false
+	_jump_cut_armed = false
+
+
+## How much of an upgrade's cooldown is still to run, 1.0 just used down to 0.0
+## ready. The HUD draws it; a passive upgrade — a heart, an extra jump — is
+## always 0. A carried weapon answers for itself.
+func cooldown_left(effect: UpgradeDef.Effect) -> float:
+	match effect:
+		UpgradeDef.Effect.ATTACK:
+			return _timer_left(strike_cd_timer)
+		UpgradeDef.Effect.SHOCKWAVE:
+			return _timer_left(shockwave_cd_timer)
+		UpgradeDef.Effect.AIR_DASH:
+			return _timer_left(air_dash_cd_timer)
+		UpgradeDef.Effect.RANGED:
+			if weapon != null and weapon.has_method(&"readiness"):
+				return 1.0 - float(weapon.call(&"readiness"))
+			return _timer_left(ranged_cd_timer)
+	return 0.0
+
+
+func _timer_left(timer: Timer) -> float:
+	if timer.is_stopped() or timer.wait_time <= 0.0:
+		return 0.0
+	return clampf(timer.time_left / timer.wait_time, 0.0, 1.0)
 
 
 # ── Strike ──────────────────────────────────────────────────────────────────
@@ -676,8 +842,7 @@ func _resolve_versus_stomp() -> void:
 			continue # brushed their side, did not land on them
 		if int(other.get("health")) <= 0:
 			continue
-		velocity.y = PVP_STOMP_REBOUND
-		dashing_down = false
+		rebound(PVP_STOMP_REBOUND)
 		Audio.play(&"stomp")
 		Fx.shake(0.4)
 		other.rpc_id(other.get_multiplayer_authority(), &"remote_hurt")
@@ -722,6 +887,7 @@ func shove(from: Vector2, strength: float) -> void:
 	velocity.y += push.y
 	_shove_x += push.x
 	dashing_down = false
+	air_dashing = false
 
 
 func _apply_shove(delta: float) -> void:
@@ -744,6 +910,8 @@ func take_damage(amount: int = 1) -> bool:
 	health -= maxi(amount, 1)
 	invincible = true
 	inv_timer.start()
+	air_dashing = false
+	_jump_cut_armed = false
 	velocity.y = KNOCKBACK_FORCE
 	Audio.play(&"hurt")
 	Fx.shake(0.35)
@@ -765,6 +933,7 @@ func _handle_crush() -> void:
 	velocity.x = 0.0
 	velocity.y = CRUSH_POP_FORCE
 	dashing_down = false
+	air_dashing = false
 	_set_phasing(true)
 
 	health -= 1
@@ -849,6 +1018,7 @@ func _die_everywhere() -> void:
 	velocity.x = 0.0
 	velocity.y = -600.0
 	dashing_down = false
+	air_dashing = false
 	_lay_down(true)
 	collision_mask = Layers.NONE
 	_arm_hurt_boxes(false)
@@ -886,6 +1056,7 @@ func _go_down() -> void:
 	invincible = false
 	is_crushed = false
 	dashing_down = false
+	air_dashing = false
 	flying = false
 	velocity = Vector2(0.0, DOWNED_POP_FORCE)
 	collision_layer = Layers.NONE
@@ -1004,12 +1175,41 @@ func remote_hurt() -> void:
 ## comes with it rather than playing where the stomp was resolved: it is our
 ## avatar's boot, so it belongs on our machine and nobody else's.
 @rpc("any_peer", "call_remote", "reliable")
-func remote_stomp(rebound: float, sound: StringName = &"") -> void:
+func remote_stomp(speed: float, sound: StringName = &"") -> void:
 	if is_multiplayer_authority() and multiplayer.get_remote_sender_id() == 1:
-		velocity.y = rebound
-		dashing_down = false
+		rebound(speed)
 		if sound != &"":
 			Audio.play(sound)
+
+
+# ── Oil ─────────────────────────────────────────────────────────────────────
+## An oil canister has been picked up for this avatar. A heart if one is
+## missing; score if none is, which is every time for a climber whose whole
+## point is having a single heart.
+##
+## Health belongs to the machine steering the avatar, so this is where the
+## decision is made — the authority that saw the canister touched only says so.
+func take_oil() -> void:
+	if session.active and not is_multiplayer_authority():
+		return
+	if is_downed or health <= 0:
+		return
+	if health < max_health:
+		health += 1
+		player_damaged.emit(health)
+		Audio.play(&"heal")
+		Fx.flash(sprite, Color(0.6, 1.0, 0.7))
+		Fx.popup(global_position + Vector2(0, -60), "+1 HP", Color(0.55, 1.0, 0.65), 26)
+	else:
+		Audio.play(&"upgrade")
+		RunLedger.of(self).add_score(OIL_SCORE, global_position, Color(0.98, 0.8, 0.3), peer_id)
+
+
+## The authority saw a canister touch an avatar it does not own.
+@rpc("any_peer", "call_remote", "reliable")
+func remote_oil() -> void:
+	if is_multiplayer_authority() and multiplayer.get_remote_sender_id() == 1:
+		take_oil()
 
 
 func _on_invincibility_timeout() -> void:

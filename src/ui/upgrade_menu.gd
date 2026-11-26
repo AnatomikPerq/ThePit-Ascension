@@ -7,16 +7,16 @@ extends Panel
 ##
 ## The buttons are instanced from a .tscn rather than assembled out of `new()`
 ## calls, and the list is variable-length rather than four fixed buttons,
-## because the two characters do not have the same number of upgrades and the
+## because the characters do not have the same number of upgrades and the
 ## pool shrinks as they are taken.
 
 signal chosen(index: int)
 
 const BUTTON_SCENE: PackedScene = preload("res://scenes/ui/UpgradeButton.tscn")
 
-## The hotkeys printed on the first four buttons, matching the upgrade_1..4
-## actions. A fifth upgrade would simply have no key — the mouse still works.
-const HOTKEYS: Array[String] = ["Z", "X", "C", "V"]
+## The hotkeys printed on the buttons, matching the upgrade_1..5 actions. A
+## sixth upgrade would simply have no key — the mouse still works.
+const HOTKEYS: Array[String] = ["Z", "X", "C", "V", "B"]
 
 @onready var row: HBoxContainer = $Row
 @onready var help: Label = $HelpLabel

@@ -1,0 +1,29 @@
+[gd_scene load_steps=2 format=3 uid="uid://cuikeycap01"]
+
+[ext_resource type="Script" path="res://src/ui/key_cap.gd" id="1_script"]
+
+[node name="KeyCap" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+
+[node name="Or" type="Label" parent="."]
+visible = false
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "/"
+vertical_alignment = 1
+
+[node name="Cap" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(32, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyCapPanel"
+
+[node name="Text" type="Label" parent="Cap"]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "A"
+horizontal_alignment = 1
+vertical_alignment = 1

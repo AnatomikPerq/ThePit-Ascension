@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://btgrjhf0uqylc"
+path="res://.godot/imported/pit_pixel_bold.fnt-b3ab184aea0d189d0855bdb236d45f71.fontdata"
+
+[deps]
+
+source_file="res://assets/ui/fonts/pit_pixel_bold.fnt"
+dest_files=["res://.godot/imported/pit_pixel_bold.fnt-b3ab184aea0d189d0855bdb236d45f71.fontdata"]
+
+[params]
+
+fallbacks=[Resource("res://assets/ui/fonts/pit_fallback.tres")]
+compress=true
+scaling_mode=1

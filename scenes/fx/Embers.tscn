@@ -1,10 +1,14 @@
-[gd_scene load_steps=2 format=3 uid="uid://cfxembers01"]
+[gd_scene load_steps=3 format=3 uid="uid://cfxembers01"]
+
+[sub_resource type="CanvasItemMaterial" id="Material_lit_from_inside"]
+light_mode = 1
 
 [sub_resource type="Gradient" id="Gradient_embers"]
 offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
-colors = PackedColorArray(1, 0.55, 0.25, 0, 1, 0.55, 0.25, 0.3, 1, 0.4, 0.2, 0.22, 1, 0.4, 0.2, 0)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.3, 1, 0.8, 0.85, 0.22, 1, 0.8, 0.85, 0)
 
 [node name="Embers" type="CPUParticles2D"]
+material = SubResource("Material_lit_from_inside")
 amount = 70
 lifetime = 7.0
 preprocess = 6.0
@@ -18,4 +22,5 @@ initial_velocity_min = 8.0
 initial_velocity_max = 45.0
 scale_amount_min = 1.5
 scale_amount_max = 3.5
+color = Color(1, 0.52, 0.24, 1)
 color_ramp = SubResource("Gradient_embers")

@@ -6,12 +6,15 @@
 [ext_resource type="Script" path="res://src/core/run_ledger.gd" id="11_run"]
 [ext_resource type="Resource" path="res://data/worlds/pit.tres" id="3_profile"]
 [ext_resource type="PackedScene" path="res://scenes/fx/Embers.tscn" id="4_embers"]
+[ext_resource type="PackedScene" path="res://scenes/fx/Atmosphere.tscn" id="20_atmosphere"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/UpgradeMenu.tscn" id="6_upgrade"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseOverlay.tscn" id="7_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/EndScreen.tscn" id="8_end"]
 [ext_resource type="PackedScene" path="res://scenes/fx/BlastFlash.tscn" id="9_flash"]
 [ext_resource type="PackedScene" path="res://scenes/ui/server/AdminPanel.tscn" id="12_admin"]
+[ext_resource type="Script" path="res://src/core/drop_director.gd" id="13_drops"]
+[ext_resource type="PackedScene" path="res://scenes/OilCan.tscn" id="14_oil"]
 
 [node name="World" type="Node2D" groups=["net_session"] unique_id=1323789333]
 script = ExtResource("1_script")
@@ -32,6 +35,9 @@ drag_bottom_margin = 0.25
 
 [node name="Embers" parent="Camera2D" instance=ExtResource("4_embers")]
 
+[node name="Atmosphere" parent="." node_paths=PackedStringArray("motes") instance=ExtResource("20_atmosphere")]
+motes = NodePath("../Camera2D/Embers")
+
 [node name="Platforms" type="Node2D" parent="." unique_id=1146815044]
 
 [node name="Enemies" type="Node2D" parent="." unique_id=83102023]
@@ -40,6 +46,18 @@ drag_bottom_margin = 0.25
 script = ExtResource("10_spectator")
 
 [node name="Trampolines" type="Node2D" parent="." unique_id=1972712193 groups=["trampoline_container"]]
+
+[node name="Pickups" type="Node2D" parent="." groups=["drop_director"]]
+script = ExtResource("13_drops")
+oil_scene = ExtResource("14_oil")
+
+[node name="GapTimer" type="Timer" parent="Pickups"]
+wait_time = 30.0
+one_shot = true
+
+[node name="PickupSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/OilCan.tscn")
+spawn_path = NodePath("../Pickups")
 
 [node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
 _spawnable_scenes = PackedStringArray("res://scenes/Golem.tscn", "res://scenes/Slime.tscn", "res://scenes/Pursuer.tscn", "res://scenes/Bat.tscn", "res://scenes/Spitter.tscn", "res://scenes/Projectile.tscn", "res://scenes/Bomb.tscn")

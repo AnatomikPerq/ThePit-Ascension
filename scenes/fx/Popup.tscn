@@ -54,13 +54,14 @@ z_index = 100
 script = ExtResource("1_script")
 
 [node name="Label" type="Label" parent="."]
-offset_left = -120.0
-offset_top = -20.0
-offset_right = 120.0
-offset_bottom = 20.0
+offset_left = -300.0
+offset_top = -22.0
+offset_right = 300.0
+offset_bottom = 22.0
+grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 30
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]

@@ -1,6 +1,7 @@
 [gd_scene load_steps=7 format=3 uid="uid://cfxblastflash01"]
 
 [ext_resource type="Script" path="res://src/fx/blast_flash.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/shaders/soft_light.tres" id="80_soft"]
 
 [sub_resource type="Gradient" id="Gradient_fireball"]
 offsets = PackedFloat32Array(0, 0.18, 0.42, 0.7, 1)
@@ -88,6 +89,7 @@ _data = {
 }
 
 [node name="BlastFlash" type="ColorRect"]
+material = ExtResource("80_soft")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -98,6 +100,7 @@ color = Color(1, 0.87, 0.72, 0)
 script = ExtResource("1_script")
 
 [node name="Fireball" type="TextureRect" parent="."]
+material = ExtResource("80_soft")
 modulate = Color(1, 1, 1, 0)
 offset_right = 3200.0
 offset_bottom = 3200.0

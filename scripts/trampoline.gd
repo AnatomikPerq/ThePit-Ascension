@@ -36,7 +36,6 @@ func _on_body_entered(body: Node2D) -> void:
 	# lobby heard every bounce anybody made.
 	if NetSession.of(self).active and int(body.get("peer_id")) != Game.local_peer_id:
 		return
-	body.velocity.y = LAUNCH_VELOCITY
+	body.rebound(LAUNCH_VELOCITY)
 	body.jump_count = 0
-	body.dashing_down = false
 	Audio.play(&"bounce")

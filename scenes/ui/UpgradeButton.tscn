@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://src/ui/upgrade_button.gd" id="1_script"]
 
 [node name="UpgradeButton" type="Button"]
-custom_minimum_size = Vector2(250, 148)
-offset_right = 250.0
-offset_bottom = 148.0
+custom_minimum_size = Vector2(220, 300)
+offset_right = 220.0
+offset_bottom = 300.0
 size_flags_horizontal = 3
 size_flags_vertical = 4
 script = ExtResource("1_script")
@@ -16,31 +16,59 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 14.0
-offset_top = 14.0
+offset_top = 18.0
 offset_right = -14.0
-offset_bottom = -14.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+stretch_mode = 0
 
 [node name="Title" type="Label" parent="Layout"]
+custom_minimum_size = Vector2(0, 66)
 layout_mode = 2
-size_flags_vertical = 3
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "UPGRADE"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2
 
-[node name="Key" type="Label" parent="Layout"]
-modulate = Color(1, 1, 1, 0.85)
-custom_minimum_size = Vector2(0, 28)
+[node name="Subtitle" type="Label" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_type_variation = &"Hint"
+theme_override_colors/font_color = Color(0.82, 0.76, 0.72, 1)
+text = "What it does"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Use" type="Label" parent="Layout"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Hint"
+text = "always on"
+horizontal_alignment = 1
+
+[node name="Key" type="PanelContainer" parent="Layout"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"KeyCapPanel"
+
+[node name="Label" type="Label" parent="Layout/Key"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"KeyLabel"
 text = "Z"
 horizontal_alignment = 1
 vertical_alignment = 1

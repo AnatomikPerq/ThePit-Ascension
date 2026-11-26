@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://src/entities/enemy_combat.gd" id="3_combat"]
 [ext_resource type="Resource" path="res://data/enemies/pursuer.tres" id="4_stats"]
+[ext_resource type="Material" path="res://assets/shaders/glow_green.tres" id="90_glow"]
 [sub_resource type="RectangleShape2D" id="Shape_Body"]
 size = Vector2(56, 77)
 
@@ -28,6 +29,8 @@ collision_mask = 17
 script = ExtResource("1_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=245950240]
+material = ExtResource("90_glow")
+instance_shader_parameters/boost = 1.6
 scale = Vector2(2, 2)
 sprite_frames = ExtResource("2_frames")
 animation = &"walk"

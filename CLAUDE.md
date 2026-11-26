@@ -1,8 +1,8 @@
 # CLAUDE.md — working rules for this repository
 
-The PIT: Ascension. Godot 4.7, GDScript. A vertical platformer: Cyn — or Tessa —
-climbs out of a trash pit from depth 16000 to the surface at 0, while broken drone
-parts fall past her.
+The PIT: Ascension. Godot 4.7, GDScript. A vertical platformer: Cyn — or Tessa,
+or Uzi — climbs out of a trash pit from depth 16000 to the surface at 0, while
+broken drone parts fall past her.
 Fan project, open source, non-commercial. Theme: *Murder Drones* (Glitch), episode 5.
 
 Read this before changing anything.
@@ -11,13 +11,19 @@ Read this before changing anything.
 
 ## 1. The one rule that gets changes reverted
 
-**Do not add game content.** The inventory is frozen unless the owner asks:
+**Do not add game content as a side effect.** Content goes in when somebody is
+answerable for it — the owner, by asking, or the lead developer under the
+delegation of 9 November 2026 recorded further down — and never because a
+refactor happened to leave room for it. Every addition is written down here
+with the reason it earned its place, so that nobody later has to guess whether
+it was meant. The inventory:
 
 > 3 characters (Cyn, Tessa, Uzi) · 5 enemies (Golem, Slime, Pursuer, Bat,
-> Spitter) · Cyn's 4 upgrades (double jump, sideways strike, shockwave, +1 HP) ·
-> Tessa's 3 (sword slash, pistol, triple jump) · Uzi's 3 (railgun, double jump,
-> +1 HP) · 1 built-in dash-down · 1 trampoline · 1 bomb · 2 platform kinds, both
-> breakable · 8 levels · 1 world · no bosses.
+> Spitter) · Cyn's 5 upgrades (double jump, sideways strike, shockwave, +1 HP,
+> air dash) · Tessa's 4 (sword slash, pistol, triple jump, air dash) · Uzi's 4
+> (railgun, double jump, +1 HP, air dash) · 1 built-in dash-down · 1 trampoline ·
+> 1 bomb · 1 oil canister · 2 platform kinds, both breakable · 6 set pieces ·
+> 8 levels, each with a name · 1 world · no bosses.
 
 The **bomb** and the destruction mechanic were added on the owner's instruction
 (30 July 2026), with the design decided by him in advance: it falls through the
@@ -169,14 +175,88 @@ Changed on the owner's instruction the same day, and not to be "restored":
   block), and the `hit_reach` metadata every hitbox now stamps (anything that
   cares how squarely it was hit).
 
-No new enemy, ability, boss, world, structure, character or mechanic. A previous
-refactor was thrown away for exactly this: it produced a clean architecture *and* a
-boss, a teleport, clones and procedural structures nobody ordered.
+None of the entries above brought a new enemy, ability, boss, world, structure,
+character or mechanic beyond what it names. A previous refactor was thrown away
+for exactly this: it produced a clean architecture *and* a boss, a teleport,
+clones and procedural structures nobody ordered.
 
-The owner's list of planned future features — procedural structures, further worlds,
-bosses with phase arenas, new abilities, new characters, mouse control — is a
-**specification for extensibility, not a work order**. The measure of this codebase is
-that those things would be easy to add, not that they exist.
+### The delegation of 9 November 2026
+
+The owner handed over content decisions, in these words: «Ты с этого момента —
+Главный разработчик, ты принимаешь решения по добавлению контента и все
+остальные», with the brief «максимально сильное улучшение всех аспектов игры:
+визуала, контента, геймплея, восприятия игры в общем». That is a delegation, not
+a repeal of the rule above, and it is his to take back. What it changes is who
+may decide; it does not change that somebody has to, out loud, with a reason.
+
+What went in under it. Each one is here because the rule above says it has to
+be, and each has its design written up in docs/CONTENT.md:
+
+- **The Air Dash** — a fifth kind of upgrade, in all three pools, on `SHIFT`.
+  It is there for Cyn's menu more than for her movement: she had four upgrades
+  and four offers, so a clean run ended with everything and the menu was an
+  order of operations rather than a choice. Now one thing is always left
+  behind. It is movement and nothing else — no hitbox, no invincibility — once
+  per time off the ground, handed back by landing or by a stomp.
+- **The jump button's two leniencies** — a press just before landing is
+  honoured, and letting go on the way up cuts the rise. Full height did not
+  move, so nothing the level asks for changed; the cut is armed by the input
+  path alone, which is why every suite that calls `_try_jump()` still measures
+  what the `CharacterDef` promises.
+- **Oil canisters** — a kill sometimes leaves one; it is a heart if one is
+  missing and score if none is. **It is never a heart for Tessa**, because she
+  is never missing one: the owner turned a heal down for her by name on
+  5 August, and this does not go round that. How often the pit pays is the
+  room's decision (`DropDirector`: a gap and a cap), not the enemy's, because
+  the top of the pit spawns two and a half enemies a second and a per-kill
+  chance alone is a stream of hearts.
+- **Set pieces** — one drawn arrangement of platforms per level from the second
+  up, six of them, as data: a `StructureDef` is a string, one character per
+  block. This is the "procedural structures" line of his planned list, taken on
+  purpose and kept to platforms: sixteen thousand pixels of random rows read as
+  one texture, and levels 6–8 had six to eight ledges each.
+- **Level names**, **per-climber records**, a **seed box** on the main menu,
+  and a **`room oil <id>`** operator command (which is also how the roommate
+  probe makes a server produce a canister without waiting on a lucky kill).
+
+And what went in that is not content at all but changed what the game looks and
+reads like — the bigger half of the brief. All of it is presentation: a server
+strips it, and it is outside the fingerprint except for the lamp and glow
+material sitting on entity scenes.
+
+- **The atmosphere** — a parallax backdrop cut out of the game's own sprites,
+  darkness by height with a lamp on every climber, glow on what is lit from
+  inside (HDR 2D + a `WorldEnvironment`; the first `PointLight2D`s and the first
+  `CanvasModulate` in the repo), a sky over the mouth of the pit, and a camera
+  that looks down when you fall. One node, `Atmosphere`, in `World.tscn`. The
+  rule it was tuned under is the one to keep: **readability beats mood** — at
+  every depth, with the lamp 600 px away, every threat is plainly there, and
+  `tools/look_check.tscn lineup` is how that is looked at.
+- **A UI kit** — an original pixel font with Cyrillic (drawn here; nothing was
+  downloaded), nine-patch frames and icons, all generated by `tools/art/*.py`
+  from ASCII bitmaps that ARE the source. This is the "large interface rewrite"
+  he said on 6 August was coming, done.
+- **A new HUD, upgrade cards with a sentence on them, a main menu with the pit
+  behind it, settings, a controls list read off the InputMap, a pause that
+  reaches both, an end screen that is a card**, and a fade between scenes.
+- **Uzi's animation** — eleven stand-in frames derived from his one drawing by
+  `tools/art/build_uzi_frames.py`. They are his to replace: overwrite a file,
+  re-import, and never run that generator again, because it would put the
+  stand-in back.
+
+Python generators under `tools/art/` are a second way art gets made here,
+beside Aseprite. They are the same kind of thing as `tools/build_*.gd`:
+one-shot, not part of the build, there so the pixels have a traceable origin.
+§2's ban is on drawing textures at RUNTIME, and it stands.
+
+Three things he had already ruled on were looked at and left exactly as they
+were: Tessa's single heart and no heal, the spitter demanding a dash, and
+`Engine.time_scale` staying unwritten.
+
+The rest of his planned list — further worlds, bosses with phase arenas, new
+characters, mouse control — is still a **specification for extensibility, not a
+work order**. The measure of this codebase is that those things would be easy to
+add, not that they exist.
 
 **Removing and fixing is encouraged.** That is the opposite side of the same rule.
 Crutches, dead code and bugs should go. What must not happen is new content sneaking in
@@ -214,10 +294,12 @@ scripts/   entity controllers and the older autoloads (Fx, Game, world, player, 
 data/      .tres resources — the tuning surface
            (audio/, animations/, characters/, enemies/, fx/, upgrades/, worlds/)
 scenes/    .tscn by category (fx/, ui/, ui/server/, server/, entities at the top level)
-assets/    sprites/ (cyn/, tessa/, src/), audio/ (+ CREDITS.md), ui/
+assets/    sprites/ (cyn/, tessa/, uzi/, src/), audio/ (+ CREDITS.md),
+           ui/ (the theme, fonts/, kit/, icons/), backdrop/, shaders/
 test/      GdUnit4 suites
 tools/     headless probes, one-shot generators, the test harness
-           hooks/ what Claude Code runs after an edit · lib/ shared shell helpers
+           art/ the Python generators the font, kit, icons, backdrop come from
+           hooks/ what Claude Code runs after an edit · lib/ shared helpers
            setup_claude.sh brings the toolchain up on a fresh clone
 docs/      ARCHITECTURE, CONTENT, NETWORKING, SERVER, TESTING
 addons/    AsepriteWizard, gdUnit4, godot_mcp — committed, they are part of the project
@@ -290,6 +372,19 @@ origin of the numbers is traceable. They are not part of the build.
   twice. `.gitattributes` has said `eol=lf` all along; `check_conventions.sh` now
   checks the working tree too, because the files that broke it were written by
   scripts that used the platform default.
+- **A probe or a test never writes the player's files.** The save and the
+  settings write themselves the moment they change — which is right for a
+  player and means a suite that ends a run puts it on somebody's records, and a
+  probe that presses `M` turns the developer's music off for good. Both
+  happened. `Harness.running()` reads the command line (`-s`, or a scene under
+  `tools/`), and `Game.save_path` / `Settings.save_path` go through
+  `Harness.path_for()`. Anything new that persists goes through it too.
+- **Readability beats mood.** The pit is dark and lit on purpose, and the
+  ambient gradient is the first thing somebody will "improve". A threat that
+  cannot be seen at 600 px from the lamp is a bug, whatever it does for the
+  picture.
+- **Font sizes are multiples of 8.** The pixel font scales by whole numbers
+  only; any other size snaps and leaves a label taller than its text.
 - **An `Area2D` that others must detect needs `monitoring` AS WELL AS
   `monitorable`, and `monitoring` set last.** Godot does not report an area with
   monitoring off from another area's `get_overlapping_areas()`, and setting the
@@ -323,6 +418,8 @@ bash tools/run_roommate_probe.sh                        # real dedicated server 
 bash tools/run_directory_probe.sh                       # real directory + announcing server + browser
 godot --path . --fixed-fps 60 tools/visual_check.tscn -- out.png   # sprite gallery
 godot --path . tools/ui_check.tscn -- out_dir           # every UI surface, for eyeballing (advisory)
+godot --path . --fixed-fps 60 tools/look_check.tscn -- out_dir [stage ...]   # how the pit looks (advisory)
+godot --headless --path . tools/look_check.tscn -- out_dir server   # the atmosphere on a server world
 godot --path . --fixed-fps 60 tools/gauge_probe.tscn    # the charge gauge's scale, measured (gate)
 bash tools/check_conventions.sh                         # grep gates for the rules above
 
@@ -365,6 +462,12 @@ regression.
 Pixel identity is a **detector, not a gate**. The owner explicitly relaxed it: bugs get
 fixed even when the fix is visible. When a capture changes, say what changed and why, and
 re-baseline deliberately.
+
+**A capture is linear light.** `rendering/viewport/hdr_2d` is on, so
+`get_viewport().get_texture().get_image()` is no longer the picture on the
+monitor — saved as it comes it is dark and crushed, and a harness that eyeballs
+it is judging something no player sees. Every capture goes through
+`tools/lib/capture.gd`.
 
 `gauge_probe` is the exception among the visual harnesses: it *measures* rather than
 draws. The railgun's charge indicator is one drawing lit through a painted order mask, so
@@ -664,6 +767,33 @@ total, and nothing in the game looked wrong because of it:
   Three assignments of the same flag with two different rules in them is the
   shape of the bug, so there is one `_arm_hurt_boxes()` now and every caller uses
   it. Found while adding the second hurt box, not by anything failing.
+
+Found and fixed while adding the oil canister (10 November 2026). It was already
+wrong, it had been wrong since the echo went in four days earlier, and the only
+trace of it anywhere was a line in the server's log:
+
+- **On a dedicated server, the server could not tell an avatar's own machine
+  anything.** Godot refuses an `rpc_id` to a peer that "cannot see this node",
+  and it decides that by asking every `MultiplayerSynchronizer` under the node
+  whether the peer is in its visibility set — whoever the synchronizer belongs
+  to. On the server's copy of an avatar that was two answers and both were no:
+  `scope_sync` had the owner's own stream naming only peer 1, and the echo names
+  everybody BUT the owner. So `remote_stomp`, `remote_hurt`, `remote_revive` and
+  `remote_pay_revive` were all refused: a stomp killed the enemy and gave no
+  bounce, a landing on a spitter cost nothing, and a body could be paid for and
+  never stood up. Nothing failed, because nothing checked — the roommate probe
+  watched avatars move and swing, which is owner → server → others, and never
+  the other direction.
+  The fix is one line: a client-owned synchronizer also names its own owner.
+  It costs nothing on the wire (a peer never sends to itself) and exists only
+  to be read by that visibility question. `tools/run_roommate_probe.sh` now has
+  the server drop a canister on each client and requires the heart to arrive on
+  the client's own machine, and it fails on any "cannot see this node" line in
+  any of the three logs — so the next refused RPC is a red probe rather than a
+  line nobody reads.
+  Still open, and written down in docs/NETWORKING.md rather than guessed at: a
+  dash-stomp on a RIVAL's head in a race goes client to client, and clients on a
+  server are not connected to each other.
 
 ## 8. The server moves with the game
 

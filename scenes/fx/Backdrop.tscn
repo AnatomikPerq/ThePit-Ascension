@@ -1,0 +1,118 @@
+[gd_scene load_steps=16 format=3 uid="uid://cfxbackdrop01"]
+
+[ext_resource type="Script" path="res://src/fx/backdrop.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/worlds/pit_theme.tres" id="2_theme"]
+[ext_resource type="Shader" path="res://assets/shaders/backdrop_layer.gdshader" id="3_shader"]
+[ext_resource type="Texture2D" path="res://assets/backdrop/far_heap.png" id="4_far"]
+[ext_resource type="Texture2D" path="res://assets/backdrop/mid_structure.png" id="5_mid"]
+[ext_resource type="Texture2D" path="res://assets/backdrop/near_chains.png" id="6_near"]
+[ext_resource type="Texture2D" path="res://assets/backdrop/debris_parts.png" id="7_debris"]
+
+[sub_resource type="CanvasItemMaterial" id="Material_void"]
+light_mode = 1
+
+[sub_resource type="ShaderMaterial" id="Material_far"]
+shader = ExtResource("3_shader")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/fog = Color(0, 0, 0, 1)
+shader_parameter/fog_amount = 0.76
+
+[sub_resource type="CanvasItemMaterial" id="Material_debris"]
+light_mode = 1
+particles_animation = true
+particles_anim_h_frames = 4
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="Gradient" id="Gradient_debris"]
+offsets = PackedFloat32Array(0, 0.08, 0.9, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="Material_mid"]
+shader = ExtResource("3_shader")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/fog = Color(0, 0, 0, 1)
+shader_parameter/fog_amount = 0.52
+
+[sub_resource type="ShaderMaterial" id="Material_near"]
+shader = ExtResource("3_shader")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/fog = Color(0, 0, 0, 1)
+shader_parameter/fog_amount = 0.24
+
+[node name="Backdrop" type="Node2D"]
+z_index = -100
+script = ExtResource("1_script")
+theme = ExtResource("2_theme")
+
+[node name="Void" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0, 0)
+
+[node name="Fill" type="ColorRect" parent="Void"]
+material = SubResource("Material_void")
+offset_left = -6000.0
+offset_top = -6000.0
+offset_right = 9000.0
+offset_bottom = 8000.0
+mouse_filter = 2
+color = Color(0.15, 0.025, 0.02, 1)
+
+[node name="Far" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.92, 0.25)
+repeat_size = Vector2(2048, 2048)
+
+[node name="Heap" type="Sprite2D" parent="Far"]
+material = SubResource("Material_far")
+scale = Vector2(2, 2)
+texture = ExtResource("4_far")
+centered = false
+
+[node name="Drift" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.94, 0.38)
+repeat_size = Vector2(2048, 2048)
+
+[node name="Debris" type="CPUParticles2D" parent="Drift"]
+material = SubResource("Material_debris")
+position = Vector2(1024, 1024)
+amount = 16
+texture = ExtResource("7_debris")
+lifetime = 34.0
+preprocess = 34.0
+use_fixed_seed = true
+seed = 16000
+emission_shape = 3
+emission_rect_extents = Vector2(1024, 1024)
+direction = Vector2(0, 1)
+spread = 6.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 34.0
+initial_velocity_max = 76.0
+angular_velocity_min = -26.0
+angular_velocity_max = 26.0
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 1.0
+scale_amount_max = 1.0
+color_ramp = SubResource("Gradient_debris")
+anim_offset_max = 1.0
+
+[node name="Mid" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.9, 0.52)
+repeat_size = Vector2(2048, 2048)
+
+[node name="Structure" type="Sprite2D" parent="Mid"]
+material = SubResource("Material_mid")
+scale = Vector2(2, 2)
+texture = ExtResource("5_mid")
+centered = false
+
+[node name="Near" type="Parallax2D" parent="."]
+scroll_scale = Vector2(1, 0.8)
+scroll_offset = Vector2(-24, 0)
+repeat_size = Vector2(2048, 2048)
+
+[node name="Chains" type="Sprite2D" parent="Near"]
+material = SubResource("Material_near")
+scale = Vector2(2, 2)
+texture = ExtResource("6_near")
+centered = false

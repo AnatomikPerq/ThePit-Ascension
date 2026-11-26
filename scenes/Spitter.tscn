@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://src/entities/enemy_combat.gd" id="3_combat"]
 [ext_resource type="Resource" path="res://data/enemies/spitter.tres" id="4_stats"]
+[ext_resource type="Material" path="res://assets/shaders/glow_pale.tres" id="90_glow"]
 [sub_resource type="Animation" id="Animation_telegraph"]
 resource_name = "telegraph"
 length = 0.25
@@ -66,6 +67,7 @@ collision_mask = 17
 script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+material = ExtResource("90_glow")
 scale = Vector2(2, 2)
 texture = ExtResource("2_tex")
 

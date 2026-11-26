@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/defs/upgrade_def.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/strike.png" id="2_icon"]
 
 [resource]
 resource_name = "cyn_strike"
@@ -9,3 +10,5 @@ id = &"strike"
 title = "SIDEWAYS STRIKE"
 subtitle = "A punch at your own height"
 effect = 1
+icon = ExtResource("2_icon")
+key_hint = "LMB"

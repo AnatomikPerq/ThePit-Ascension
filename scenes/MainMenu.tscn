@@ -1,9 +1,14 @@
-[gd_scene load_steps=5 format=3 uid="uid://cmainmenu01"]
+[gd_scene load_steps=10 format=3 uid="uid://cmainmenu01"]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/fx/Embers.tscn" id="3_embers"]
 [ext_resource type="PackedScene" path="res://scenes/ui/CharacterSelect.tscn" id="4_select"]
+[ext_resource type="PackedScene" path="res://scenes/fx/Backdrop.tscn" id="5_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/ui/logo.png" id="6_logo"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SettingsPanel.tscn" id="7_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ControlsPanel.tscn" id="8_controls"]
+[ext_resource type="SpriteFrames" path="res://data/animations/cyn_frames.tres" id="9_frames"]
 
 [sub_resource type="Gradient" id="Gradient_menu_embers"]
 offsets = PackedFloat32Array(0, 0.15, 0.75, 1)
@@ -18,6 +23,20 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
+
+[node name="Backdrop" parent="." instance=ExtResource("5_backdrop")]
+ascent = 0.16
+auto_scroll = Vector2(0, 14)
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.04, 0.01, 0.03, 0.5)
 
 [node name="Embers" parent="." instance=ExtResource("3_embers")]
 position = Vector2(960, 1120)
@@ -34,90 +53,182 @@ scale_amount_min = 2.0
 scale_amount_max = 5.0
 color_ramp = SubResource("Gradient_menu_embers")
 
+[node name="Logo" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -423.0
+offset_top = 64.0
+offset_right = 423.0
+offset_bottom = 304.0
+grow_horizontal = 2
+pivot_offset = Vector2(423, 120)
+mouse_filter = 2
+texture = ExtResource("6_logo")
+stretch_mode = 0
+
+[node name="BestScore" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -500.0
+offset_top = 322.0
+offset_right = 500.0
+offset_bottom = 355.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
 [node name="UI" type="VBoxContainer" parent="."]
 layout_mode = 1
+anchors_preset = 5
 anchor_left = 0.5
-anchor_top = 0.5
 anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -320.0
-offset_top = -330.0
-offset_right = 320.0
-offset_bottom = 330.0
+offset_left = -490.0
+offset_top = 396.0
+offset_right = -50.0
+offset_bottom = 900.0
 grow_horizontal = 2
-grow_vertical = 2
-alignment = 1
-theme_override_constants/separation = 18
-
-[node name="Title" type="Label" parent="UI"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.35, 0.2, 1)
-theme_override_colors/font_outline_color = Color(0.25, 0.05, 0.02, 1)
-theme_override_constants/outline_size = 16
-theme_override_font_sizes/font_size = 130
-text = "THE PIT"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="UI"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
-theme_override_font_sizes/font_size = 40
-text = "A S C E N S I O N"
-horizontal_alignment = 1
-
-[node name="BestScore" type="Label" parent="UI"]
-visible = false
-modulate = Color(1, 1, 1, 0.8)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-horizontal_alignment = 1
-
-[node name="Spacer1" type="Control" parent="UI"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="StartBtn" type="Button" parent="UI"]
-custom_minimum_size = Vector2(360, 64)
+custom_minimum_size = Vector2(440, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "START  (SPACE)"
+text = "START"
 
 [node name="CharacterBtn" type="Button" parent="UI"]
-custom_minimum_size = Vector2(360, 64)
+custom_minimum_size = Vector2(440, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "CHARACTER: CYN"
 
 [node name="MultiplayerBtn" type="Button" parent="UI"]
-custom_minimum_size = Vector2(360, 64)
+custom_minimum_size = Vector2(440, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
 text = "MULTIPLAYER"
 
+[node name="SettingsBtn" type="Button" parent="UI"]
+custom_minimum_size = Vector2(440, 62)
+layout_mode = 2
+text = "SETTINGS"
+
+[node name="ControlsBtn" type="Button" parent="UI"]
+custom_minimum_size = Vector2(440, 62)
+layout_mode = 2
+text = "CONTROLS"
+
 [node name="QuitBtn" type="Button" parent="UI"]
-custom_minimum_size = Vector2(360, 64)
+custom_minimum_size = Vector2(440, 62)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
-text = "QUIT  (ESC)"
+text = "QUIT"
 
-[node name="Spacer2" type="Control" parent="UI"]
-custom_minimum_size = Vector2(0, 24)
+[node name="Seed" type="LineEdit" parent="UI"]
+custom_minimum_size = Vector2(440, 44)
 layout_mode = 2
+placeholder_text = "SEED — EMPTY FOR A NEW PIT"
+alignment = 1
+max_length = 24
 
-[node name="Help" type="Label" parent="UI"]
-modulate = Color(1, 1, 1, 0.55)
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "A/D — move      SPACE — jump      S — dash down
-Z — strike      C — shockwave      M — music"
+[node name="Climber" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 50.0
+offset_top = 396.0
+offset_right = 490.0
+offset_bottom = 838.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"Plaque"
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Climber"]
+position = Vector2(220, 150)
+scale = Vector2(7, 7)
+sprite_frames = ExtResource("9_frames")
+animation = &"standing"
+autoplay = "standing"
+
+[node name="Plinth" type="ColorRect" parent="Climber"]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 283.0
+offset_right = 350.0
+offset_bottom = 293.0
+mouse_filter = 2
+color = Color(0.9, 0.6, 0.25, 0.85)
+
+[node name="Name" type="Label" parent="Climber"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 302.0
+offset_right = 430.0
+offset_bottom = 346.0
+theme_override_font_sizes/font_size = 32
+text = "CYN"
 horizontal_alignment = 1
 
-[node name="Flavor" type="Label" parent="UI"]
-modulate = Color(1, 1, 1, 0.35)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
+[node name="Record" type="Label" parent="Climber"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 354.0
+offset_right = 430.0
+offset_bottom = 430.0
+theme_type_variation = &"Hint"
+theme_override_colors/font_color = Color(0.82, 0.76, 0.72, 1)
+text = "NO RUNS YET"
+horizontal_alignment = 1
+
+[node name="Help" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -800.0
+offset_top = -112.0
+offset_right = 800.0
+offset_bottom = -90.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"Hint"
+theme_override_colors/font_color = Color(0.82, 0.76, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+horizontal_alignment = 1
+
+[node name="Flavor" type="Label" parent="."]
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -800.0
+offset_top = -76.0
+offset_right = 800.0
+offset_bottom = -54.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"Hint"
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
 text = "You start at depth 16000. The surface does not expect you."
 horizontal_alignment = 1
 
 [node name="CharacterSelect" parent="." instance=ExtResource("4_select")]
 visible = false
+
+[node name="SettingsPanel" parent="." instance=ExtResource("7_settings")]
+visible = false
+layout_mode = 1
+
+[node name="ControlsPanel" parent="." instance=ExtResource("8_controls")]
+visible = false
+layout_mode = 1

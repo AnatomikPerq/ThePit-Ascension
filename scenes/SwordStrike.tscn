@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://doiu1uo2th2ip" path="res://scripts/strike.gd" id="1_script"]
 [ext_resource type="SpriteFrames" path="res://data/animations/sword_frames.tres" id="2_frames"]
+[ext_resource type="Material" path="res://assets/shaders/glow_white.tres" id="90_glow"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1"]
 size = Vector2(80, 96)
@@ -15,6 +16,7 @@ side_offset = 52.0
 hit_reach = 62.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+material = ExtResource("90_glow")
 scale = Vector2(2, 2)
 sprite_frames = ExtResource("2_frames")
 animation = &"punch"

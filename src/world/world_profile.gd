@@ -77,6 +77,20 @@ extends Resource
 @export var vertical_travel_min: float = 300.0
 @export var vertical_travel_max: float = 600.0
 
+@export_group("Structures")
+## Set pieces — arrangements that were drawn rather than rolled. Each level from
+## `structure_first_level` up gets ONE, picked from this list and never the same
+## one twice running. Empty means none, and the pit is rows from top to bottom.
+@export var structures: Array[StructureDef] = []
+## The first level that gets one, counting from 1 at the bottom. Level 1 is
+## where the game is learned, and it is already the densest level there is.
+@export_range(1, 99) var structure_first_level: int = 2
+## Random rows are suppressed this close above and below a set piece, so its
+## shape is not buried in stray ledges.
+@export var structure_clearance: float = 90.0
+## A set piece on the last level keeps this far below the finish line.
+@export var structure_finish_clearance: float = 400.0
+
 @export_group("Run")
 ## The player spawns centred, this far above the floor.
 @export var player_spawn_height: float = 300.0
@@ -110,6 +124,12 @@ extends Resource
 
 func max_depth() -> float:
 	return level_count * level_height
+
+
+## The widest a set piece's drawing may be, in blocks: what fits between the
+## side margins.
+func structure_columns() -> int:
+	return int((world_width - 2.0 * side_margin) / block_width)
 
 
 ## Level boundaries in descending depth order: [6000, 4000, 2000] for the pit.

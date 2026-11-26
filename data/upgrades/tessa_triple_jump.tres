@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/defs/upgrade_def.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/triple_jump.png" id="2_icon"]
 
 [resource]
 resource_name = "tessa_triple_jump"
@@ -9,3 +10,4 @@ id = &"triple_jump"
 title = "TRIPLE JUMP"
 subtitle = "A third jump before the ground"
 effect = 0
+icon = ExtResource("2_icon")

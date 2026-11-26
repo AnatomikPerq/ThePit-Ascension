@@ -11,8 +11,8 @@ Solo · Co-op · Race · a dedicated server with rooms, accounts and moderation.
 
 ---
 
-You are **Cyn** — or **Tessa** — at the bottom of a trash pit where broken worker
-drones are dumped. The Absolute Solver is active. Their heads are falling past
+You are **Cyn** — or **Tessa**, or **Uzi** — at the bottom of a trash pit where
+broken worker drones are dumped. The Absolute Solver is active. Their heads are falling past
 you on the way down. Climb out.
 
 A fan project inspired by ***Murder Drones*** (GLITCH), episode 5. Open source,
@@ -21,12 +21,13 @@ non-commercial, unaffiliated. The theme and the full content inventory are in
 
 ## The cast
 
-![Cyn and the five enemies of the pit](docs/images/cast.png)
+![The three climbers and the five enemies of the pit](docs/images/cast.png)
 
 | | Who | What it does | How it dies | What it leaves |
 | :-- | :--- | :--- | :--- | :--- |
 | 1 | **Cyn** | you: five hearts, a heavy jump, everything earned on the way up | falling, mostly | — |
 | 1b | **Tessa** | you, harder: one heart, a shorter jump, but the second one from the start — and a blade, and a pistol | one mistake | — |
+| 1c | **Uzi** | you, with nothing in your hands: three hearts, an ordinary jump — and, once it is earned, a railgun whose beam bounces five times | her own beam, sometimes | — |
 | 2 | **Golem** | a broken drone head, falling straight down | any stomp, or a strike | a petrified platform |
 | 3 | **Slime** | falls while drifting sideways | any stomp, or a strike | a trampoline |
 | 4 | **Pursuer** | chases along the ground, jumps walls and gaps | any stomp, or a strike | — |
@@ -34,6 +35,7 @@ non-commercial, unaffiliated. The theme and the full content inventory are in
 | 6 | **Spitter** | sits on a platform and lobs acid | **dash** stomp, or a strike | — |
 | 7 | **Trampoline** | what a stomped slime becomes | — | altitude |
 | 8 | **Bomb** | a head that was still live when it was dumped, falling past you | it does not die — it goes off | a hole in the pit |
+| 9 | **Oil** | what a destroyed drone sometimes leaves: a heart if you are missing one, score if you are not | it blinks and goes | — |
 
 A jump on the head kills anything except the **spitter**, which demands a dash
 and costs you a heart if you land on it without one. A golem you turned into a
@@ -82,17 +84,30 @@ platforms, walls, level dividers, enemy pacing. The same seed builds the same
 world on every machine, which is what lets multiplayer send a number instead
 of a level.
 
-The pit is **eight levels**, 2000 deep each, and at the top of every other one
-the climb pays out:
+The pit is **eight levels**, 2000 deep each, every one with a name — Rock Bottom
+at the floor, The Rim under the sky. It gets lighter as you go: red and close at
+the bottom, cold blue in the middle, moonlight coming down the shaft at the top.
+Each level from the second up holds one **set piece** — a diamond, a bridge with
+a hole in it, a long stair — an arrangement that was drawn rather than rolled, so
+the climb has places in it.
+
+At the top of every other level the climb pays out:
 
 ![Choosing an upgrade](docs/images/upgrades.png)
 
-Cyn is offered Double Jump, Sideways Strike, Shockwave Blast and +1 max HP;
-Tessa, a Sword Slash, a Pistol and a Triple Jump. Each is a one-time pick — the menu only
-ever shows what you have not taken, the last one left is simply handed to you,
-and a milestone with nothing left to give pays experience instead. Chained kills
-within three seconds multiply the score, and the best run persists between
-sessions.
+Cyn is offered Double Jump, Sideways Strike, Shockwave Blast, +1 max HP and the
+Air Dash — five things for four offers, so something is always left behind.
+Tessa has a Sword Slash, a Pistol, a Triple Jump and the Air Dash; Uzi the
+Railgun, a Double Jump, a heart and the Air Dash. Each is a one-time pick — the
+menu only ever shows what you have not taken, the last one left is simply handed
+to you, and a milestone with nothing left to give pays experience instead.
+Chained kills within three seconds multiply the score. The machine remembers its
+best run, and what each climber has managed: best score, how high she ever got,
+runs and wins.
+
+Type a number — or a word — into the seed box on the main menu and you climb
+that pit again; the seed of the run you are in is on the pause screen and on the
+end card.
 
 ## Multiplayer
 
@@ -168,13 +183,14 @@ the protection actually covers and what it does not, is
 | Action | Key(s) |
 | :--- | :--- |
 | Move left / right | `A` / `D`, `←` / `→` |
-| Jump | `Space`, `W` |
+| Jump | `Space`, `W` — hold for the whole jump, tap for a hop |
 | Dash down | `S`, `↓` |
+| Air dash (when unlocked) | `Shift` |
 | Strike / Sword (when unlocked) | `Z`, `LMB` |
-| Tessa's pistol (when unlocked) | `RMB`, `X` |
+| Tessa's pistol · Uzi's railgun out and away (when unlocked) | `RMB`, `X` |
 | Shockwave (when unlocked) | `C` |
 | Revive a downed teammate | `E` |
-| Upgrade menu picks | `Z / X / C / V` |
+| Upgrade menu picks | `Z / X / C / V / B` |
 | Spectating: follow ↔ free camera | `TAB` |
 | Spectating: switch who you watch | `A` / `D` |
 | Spectating: zoom | mouse wheel, `Q` / `E` |
@@ -185,9 +201,15 @@ the protection actually covers and what it does not, is
 | Flight (cheat) | `F` |
 
 Movement keys are bound to physical positions, so WASD works on any keyboard
-layout; menu keys are bound to the letters printed on screen. Pausing offers
-**RESUME / RESTART / MAIN MENU** as buttons, in every mode — a run can be left
-whenever you like, not only after dying.
+layout; menu keys are bound to the letters printed on screen. The same list is
+in the game, under CONTROLS on the main menu and on the pause screen — read off
+the bindings, so it is never out of date.
+
+Pausing offers **RESUME / RESTART / SETTINGS / CONTROLS / MAIN MENU** as
+buttons, in every mode — a run can be left whenever you like, not only after
+dying. **Settings** has four volumes, music, full screen, how hard the camera
+may shake, how bright the screen may flash, and an FPS counter; each applies and
+saves as you move it.
 
 ## Running it
 
@@ -250,8 +272,10 @@ src/       code by system (audio/, core/, entities/, world/, ui/, net/, fx/, def
 scripts/   entity controllers and the older autoloads
 data/      .tres resources — the tuning surface (audio/, animations/, enemies/, fx/, worlds/)
 scenes/    .tscn by category (fx/, ui/, ui/server/, server/, entities at the top level)
-assets/    sprites/, audio/ (+ CREDITS.md), ui/
-tools/     headless probes, one-shot generators, the test harness, setup_claude.sh
+assets/    sprites/, audio/ (+ CREDITS.md), ui/ (theme, font, frames, icons),
+           backdrop/, shaders/
+tools/     headless probes, one-shot generators (art/ draws the font, the UI kit,
+           the icons and the backdrop), the test harness, setup_claude.sh
 docs/      ARCHITECTURE, CONTENT, NETWORKING, SERVER, TESTING
 test/      GdUnit4 suites
 addons/    AsepriteWizard, gdUnit4, godot_mcp — committed with the project
@@ -290,7 +314,9 @@ fixed seed. Re-running it overwrites them.
 ## Credits
 
 All audio is CC0 (Kenney + OpenGameArt) — full provenance in
-[assets/audio/CREDITS.md](assets/audio/CREDITS.md). *Murder Drones* and its
+[assets/audio/CREDITS.md](assets/audio/CREDITS.md). The pixel font, the UI
+frames, the icons and the backdrop are original to this project and drawn by the
+scripts in `tools/art/`. *Murder Drones* and its
 characters belong to GLITCH; this is an unaffiliated, non-commercial fan work.
 
 ---

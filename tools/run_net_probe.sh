@@ -68,4 +68,4 @@ if [ "$fail" -ne 0 ]; then
   echo "--- client log ---"; tail -30 "$CLIENT_LOG"
   exit 1
 fi
-echo "net probe ok: same world, both avatars, mirrored enemies, replicated score, host restart, character roster, race PvP, revive, replicated destruction"
+echo "net probe ok: same world, both avatars, mirrored enemies, replicated score, host restart, character roster, race PvP, revive, oil, replicated destruction"

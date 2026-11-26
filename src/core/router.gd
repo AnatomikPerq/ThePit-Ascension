@@ -20,6 +20,15 @@ const MULTIPLAYER_SCENE := "res://scenes/ui/MultiplayerMenu.tscn"
 const CONNECT_SCENE := "res://scenes/ui/ServerConnect.tscn"
 const SERVER_LOBBY_SCENE := "res://scenes/ui/ServerLobby.tscn"
 
+## The curtain every scene arrives from behind. Purely cosmetic: it is played
+## AFTER the new scene is in the tree, so it never delays or reorders a swap —
+## a dozen probes drive this router and count frames while they do. Null on a
+## dedicated server, on the directory, and under a headless display, none of
+## which has anybody to fade in for.
+const FADE_SCENE := "res://scenes/ui/Fade.tscn"
+
+var _fade: CanvasLayer
+
 ## A swap is built now and applied on the next idle frame, so two requests in
 ## the same frame — a button press and the key bound to the same thing, or the
 ## host's restart arriving while its own local call is still pending — would
@@ -46,6 +55,9 @@ func _ready() -> void:
 		_swap((load(ServerBoot.DIRECTORY_SCENE) as PackedScene).instantiate())
 	elif ServerBoot.wanted():
 		_swap((load(ServerBoot.SERVER_SCENE) as PackedScene).instantiate())
+	elif DisplayServer.get_name() != "headless":
+		_fade = (load(FADE_SCENE) as PackedScene).instantiate()
+		add_child(_fade)
 
 
 func to_menu() -> void:
@@ -124,3 +136,5 @@ func _apply_swap(next: Node) -> void:
 		old.free()
 	get_tree().root.add_child(next)
 	get_tree().current_scene = next
+	if _fade != null:
+		_fade.call(&"play")

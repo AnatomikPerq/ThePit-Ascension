@@ -4,6 +4,9 @@
 [ext_resource type="Resource" path="res://data/characters/cyn.tres" id="2_character"]
 [ext_resource type="SpriteFrames" path="res://data/animations/cyn_frames.tres" id="3_frames"]
 [ext_resource type="PackedScene" path="res://scenes/ui/RevivePrompt.tscn" id="4_prompt"]
+[ext_resource type="Material" path="res://assets/shaders/glow_eyes.tres" id="90_glow"]
+[ext_resource type="Texture2D" path="res://data/fx/light_soft.tres" id="91_light"]
+[ext_resource type="Script" path="res://src/fx/mood_lamp.gd" id="92_lamp"]
 
 [sub_resource type="Animation" id="Animation_blink"]
 resource_name = "blink"
@@ -70,6 +73,9 @@ properties/9/replication_mode = 2
 properties/10/path = NodePath(".:aim_angle")
 properties/10/spawn = false
 properties/10/replication_mode = 2
+properties/11/path = NodePath(".:air_dashing")
+properties/11/spawn = false
+properties/11/replication_mode = 2
 
 [node name="Player" type="CharacterBody2D" unique_id=390227050 groups=["player"]]
 collision_layer = 2
@@ -77,6 +83,7 @@ script = ExtResource("1_script")
 character = ExtResource("2_character")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1284903224]
+material = ExtResource("90_glow")
 position = Vector2(0, -6)
 scale = Vector2(2, 2)
 sprite_frames = ExtResource("3_frames")
@@ -95,6 +102,22 @@ one_shot = true
 
 [node name="CoyoteTimer" type="Timer" parent="." unique_id=210380910]
 wait_time = 0.15
+one_shot = true
+
+[node name="StepDustTimer" type="Timer" parent="."]
+wait_time = 0.22
+one_shot = true
+
+[node name="JumpBufferTimer" type="Timer" parent="."]
+wait_time = 0.12
+one_shot = true
+
+[node name="AirDashTimer" type="Timer" parent="."]
+wait_time = 0.15
+one_shot = true
+
+[node name="AirDashCooldownTimer" type="Timer" parent="."]
+wait_time = 0.7
 one_shot = true
 
 [node name="StrikeCooldownTimer" type="Timer" parent="." unique_id=104165585]
@@ -146,6 +169,14 @@ position = Vector2(-1, -1)
 shape = SubResource("RectangleShape2D_dash")
 
 [node name="RevivePrompt" parent="." instance=ExtResource("4_prompt")]
+
+[node name="Lamp" type="PointLight2D" parent="."]
+position = Vector2(0, -8)
+color = Color(1, 0.8, 0.56, 1)
+energy = 0.0
+texture = ExtResource("91_light")
+texture_scale = 4.6
+script = ExtResource("92_lamp")
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="." unique_id=34129306]
 replication_config = SubResource("SRC_player")

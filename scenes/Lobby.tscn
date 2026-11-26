@@ -20,10 +20,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -420.0
-offset_top = -400.0
-offset_right = 420.0
-offset_bottom = 400.0
+offset_left = -480.0
+offset_top = -430.0
+offset_right = 480.0
+offset_bottom = 430.0
 grow_horizontal = 2
 grow_vertical = 2
 alignment = 1
@@ -31,15 +31,13 @@ theme_override_constants/separation = 18
 
 [node name="Title" type="Label" parent="UI"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
-theme_override_font_sizes/font_size = 64
+theme_type_variation = &"Title"
 text = "MULTIPLAYER"
 horizontal_alignment = 1
 
 [node name="Hint" type="Label" parent="UI"]
-modulate = Color(1, 1, 1, 0.55)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Hint"
 text = "One player hosts on an open port; the rest join by address.
 The host picks the mode and starts the climb for everyone."
 horizontal_alignment = 1
@@ -118,12 +116,11 @@ text = "SPECTATOR: OFF"
 [node name="StatusLabel" type="Label" parent="UI"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.72, 0.35, 1)
-theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
 [node name="PeersLabel" type="Label" parent="UI"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="Spacer3" type="Control" parent="UI"]
@@ -143,14 +140,13 @@ theme_override_font_sizes/font_size = 24
 [node name="StartBtn" type="Button" parent="UI/StartRow"]
 custom_minimum_size = Vector2(300, 60)
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "START CLIMB"
 
 [node name="BackBtn" type="Button" parent="UI"]
 custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 22
 text = "BACK  (ESC)"
 
 [node name="CharacterSelect" parent="." instance=ExtResource("3_select")]

@@ -91,6 +91,9 @@ func _run() -> void:
 	# camera every frame. Nothing else in the harness looks at the far end.
 	var base_offset: Vector2 = _world.CAMERA_BASE_OFFSET
 	_expect(_world.camera.offset == base_offset, "the camera rests at its base offset")
+	# Whatever this machine's player set shake to, the probe is asking whether
+	# the wiring works, not how much of it they like.
+	Fx.shake_scale = 1.0
 	Fx.shake(1.0)
 	# The offset is a fresh random sample each frame, so a single frame can
 	# land near zero by chance. What matters is the amplitude over the shake.

@@ -1,8 +1,13 @@
-[gd_scene load_steps=6 format=3 uid="uid://cuihud01"]
+[gd_scene load_steps=20 format=3 uid="uid://cuihud01"]
 
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="1_script"]
 [ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/RailGauge.tscn" id="3_gauge"]
+[ext_resource type="PackedScene" path="res://scenes/ui/AbilityChip.tscn" id="4_chip"]
+[ext_resource type="PackedScene" path="res://scenes/ui/LevelBanner.tscn" id="5_banner"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/score.png" id="6_score"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/depth.png" id="7_depth"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/dash_down.png" id="8_dive"]
 
 [sub_resource type="Gradient" id="Gradient_vignette"]
 offsets = PackedFloat32Array(0, 0.6, 1)
@@ -15,6 +20,112 @@ height = 512
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_danger"]
+offsets = PackedFloat32Array(0, 0.74, 1)
+colors = PackedColorArray(0.9, 0.05, 0.08, 0, 0.9, 0.05, 0.08, 0, 0.9, 0.05, 0.08, 0.5)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_danger"]
+gradient = SubResource("Gradient_danger")
+width = 512
+height = 512
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Animation" id="Animation_danger_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Danger:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_danger_hurt"]
+resource_name = "hurt"
+length = 0.45
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Danger:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.45),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_danger_pulse"]
+resource_name = "pulse"
+length = 1.1
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Danger:modulate")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.22, 1.1),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0.15), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.15)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_danger"]
+_data = {
+&"RESET": SubResource("Animation_danger_reset"),
+&"hurt": SubResource("Animation_danger_hurt"),
+&"pulse": SubResource("Animation_danger_pulse")
+}
+
+[sub_resource type="Animation" id="Animation_notify_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("NotificationLabel:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_notify"]
+resource_name = "notify"
+length = 3.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("NotificationLabel:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.12, 2.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_notify"]
+_data = {
+&"RESET": SubResource("Animation_notify_reset"),
+&"notify": SubResource("Animation_notify")
+}
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -37,190 +148,300 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("GradientTexture2D_vignette")
 
-[node name="HPBar" type="HBoxContainer" parent="."]
+[node name="Danger" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_danger")
+
+[node name="DangerAnim" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_danger")
+}
+
+[node name="TopLeft" type="VBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 20.0
-offset_right = 220.0
-offset_bottom = 44.0
+offset_right = 520.0
+offset_bottom = 220.0
+mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="ScoreLabel" type="Label" parent="."]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 64.0
-offset_right = 260.0
-offset_bottom = 96.0
-theme_override_font_sizes/font_size = 26
-text = "SCORE 000000"
+[node name="HPBar" type="HBoxContainer" parent="TopLeft"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="ComboLabel" type="Label" parent="."]
+[node name="ScoreRow" type="HBoxContainer" parent="TopLeft"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="ScoreIcon" type="TextureRect" parent="TopLeft/ScoreRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_score")
+stretch_mode = 0
+
+[node name="ScoreLabel" type="Label" parent="TopLeft/ScoreRow"]
+layout_mode = 2
+pivot_offset = Vector2(0, 22)
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 32
+text = "000000"
+
+[node name="Combo" type="VBoxContainer" parent="TopLeft"]
 visible = false
-layout_mode = 0
-offset_left = 20.0
-offset_top = 96.0
-offset_right = 220.0
-offset_bottom = 130.0
-pivot_offset = Vector2(0, 17)
-theme_override_font_sizes/font_size = 28
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="DepthLabel" type="Label" parent="."]
-layout_mode = 0
+[node name="ComboLabel" type="Label" parent="TopLeft/Combo"]
+layout_mode = 2
+pivot_offset = Vector2(0, 22)
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 32
+text = "x2"
+
+[node name="ComboBar" type="ProgressBar" parent="TopLeft/Combo"]
+custom_minimum_size = Vector2(200, 12)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+value = 1.0
+show_percentage = false
+
+[node name="TopRight" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -250.0
+offset_left = -520.0
 offset_top = 20.0
 offset_right = -20.0
-offset_bottom = 50.0
-theme_override_font_sizes/font_size = 26
-text = "DEPTH: 0"
-horizontal_alignment = 2
+offset_bottom = 180.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
 
-[node name="FPSLabel" type="Label" parent="."]
-modulate = Color(1, 1, 1, 0.6)
-layout_mode = 0
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -250.0
-offset_top = 52.0
-offset_right = -20.0
-offset_bottom = 78.0
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 2
-
-[node name="SkillsLabel" type="Label" parent="."]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 136.0
-offset_right = 400.0
-offset_bottom = 166.0
-theme_override_font_sizes/font_size = 20
-text = "Skills: "
-
-[node name="FlightLabel" type="Label" parent="."]
-layout_mode = 0
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -120.0
-offset_top = 80.0
-offset_right = 120.0
-offset_bottom = 110.0
-theme_override_colors/font_color = Color(0.5, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-
-[node name="NotificationLabel" type="Label" parent="."]
-layout_mode = 0
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -200.0
-offset_top = 120.0
-offset_right = 200.0
-offset_bottom = 150.0
-theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
+[node name="LevelLabel" type="Label" parent="TopRight"]
+layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 34
-horizontal_alignment = 1
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 24
+text = "LEVEL 1 / 8"
+horizontal_alignment = 2
 
-[node name="AscentBar" type="ProgressBar" parent="."]
+[node name="LevelTitle" type="Label" parent="TopRight"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.72, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+horizontal_alignment = 2
+
+[node name="DepthRow" type="HBoxContainer" parent="TopRight"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="DepthIcon" type="TextureRect" parent="TopRight/DepthRow"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("7_depth")
+stretch_mode = 0
+
+[node name="DepthLabel" type="Label" parent="TopRight/DepthRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 24
+text = "0"
+horizontal_alignment = 2
+
+[node name="FPSLabel" type="Label" parent="TopRight"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Hint"
+horizontal_alignment = 2
+
+[node name="Track" type="Control" parent="."]
 layout_mode = 1
+anchors_preset = 6
 anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -44.0
-offset_top = -300.0
-offset_right = -26.0
-offset_bottom = 300.0
+offset_left = -72.0
+offset_top = -280.0
+offset_right = -20.0
+offset_bottom = 320.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SurfaceLabel" type="Label" parent="Track"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -160.0
+offset_top = -30.0
+offset_bottom = -8.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.72, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+text = "SURFACE"
+horizontal_alignment = 2
+
+[node name="AscentBar" type="ProgressBar" parent="Track"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
 fill_mode = 3
 show_percentage = false
 
-[node name="SurfaceLabel" type="Label" parent="."]
+[node name="Ticks" type="Control" parent="Track"]
 layout_mode = 1
-anchor_left = 1.0
-anchor_top = 0.5
+anchors_preset = 15
 anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -110.0
-offset_top = -336.0
-offset_right = -10.0
-offset_bottom = -308.0
-theme_override_colors/font_color = Color(0.95, 0.72, 0.35, 1)
-theme_override_font_sizes/font_size = 18
-text = "SURFACE"
-horizontal_alignment = 2
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Rivals" type="Control" parent="Track"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Banner" parent="." instance=ExtResource("5_banner")]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -450.0
+offset_top = 96.0
+offset_right = 450.0
+offset_bottom = 216.0
+grow_horizontal = 2
+
+[node name="NotificationLabel" type="Label" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -800.0
+offset_top = 236.0
+offset_right = 800.0
+offset_bottom = 269.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="NotifyAnim" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_notify")
+}
+
+[node name="FlightLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 40.0
+offset_right = 300.0
+offset_bottom = 73.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.5, 0.85, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
 
 [node name="SpectatorBar" type="Label" parent="."]
 visible = false
 modulate = Color(1, 1, 1, 0.8)
 layout_mode = 1
+anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -640.0
+offset_left = -900.0
 offset_top = -74.0
-offset_right = 640.0
+offset_right = 900.0
 offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.72, 0.82, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 2
 text = "SPECTATING"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="AbilityIcons" type="HBoxContainer" parent="."]
 layout_mode = 1
+anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -150.0
-offset_right = 760.0
+offset_top = -138.0
+offset_right = 1100.0
 offset_bottom = -20.0
+grow_vertical = 0
+mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="StrikeIcon" type="Panel" parent="AbilityIcons"]
-visible = false
-custom_minimum_size = Vector2(72, 72)
+[node name="Dive" parent="AbilityIcons" instance=ExtResource("4_chip")]
 layout_mode = 2
-theme_type_variation = &"AbilityIcon"
-
-[node name="KeyLabel" type="Label" parent="AbilityIcons/StrikeIcon"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 34
-text = "Z"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ShockwaveIcon" type="Panel" parent="AbilityIcons"]
-visible = false
-custom_minimum_size = Vector2(72, 72)
-layout_mode = 2
-theme_type_variation = &"AbilityIcon"
-
-[node name="KeyLabel" type="Label" parent="AbilityIcons/ShockwaveIcon"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 34
-text = "C"
-horizontal_alignment = 1
-vertical_alignment = 1
+icon_texture = ExtResource("8_dive")
+key_text = "S"
 
 [node name="RailGauge" parent="AbilityIcons" instance=ExtResource("3_gauge")]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
+size_flags_vertical = 0

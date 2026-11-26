@@ -78,6 +78,10 @@ world simulation run here" — true solo and on the host.
 | Stomp rebound on a client's avatar | **server** detects | `remote_stomp` RPC to the avatar's owner |
 | Mistimed-stomp punishment | **server** detects | `remote_hurt` RPC to the avatar's owner |
 | Projectiles | **server** (motion, lifetime, free) | spawner + synchronizer; each machine hurts only its own avatar on overlap |
+| The air dash | **client** (owner) | it is movement, so it is in the position stream already; `air_dashing` rides the synchronizer only so a puppet leaves the same afterimages |
+| Whether a kill leaves oil | **server** rolls | the room's `DropDirector`; a `MultiplayerSpawner` on `World/Pickups` mirrors the canister and its position |
+| Who took a canister | **server** sees the touch | `_taken_everywhere` puffs it on every machine; the server frees it and the spawner mirrors that |
+| What the canister was worth | **client** (the taker) | `remote_oil` to the avatar's owner, which adds the heart — or, at full health, asks the server for score like any other client score request |
 | Trampolines (from slimes) | **server** spawns | `MultiplayerSpawner` on `World/Trampolines`; the bounce launch and its sound belong to the machine steering the player who landed — every machine still sees the pad flex |
 | Bombs: fall, being thrown, flight | **server** | spawner + synchronizer (position, rotation, thrown flag) |
 | Whether a bomb goes off | **server** decides (it is the machine that can see every avatar) | one `@rpc("call_local")` carrying the epicentre, the destroyed list and who is credited |
@@ -189,6 +193,16 @@ neither: teammates pass through each other and cannot do each other harm.
   position, so on a bad connection the attacker can see a hit the victim
   never takes. The alternative — the attacker deciding — puts someone else's
   lag on your health bar, which is the trade this whole model refuses.
+- **On a dedicated server, a dash-stomp on a rival's head in a race does not
+  cost them a heart.** That one request goes straight from the attacker's
+  machine to the victim's (`remote_hurt`), and clients on a server are connected
+  to the server and to nobody else. Strikes, shockwaves and beams are not
+  affected — the victim's own machine sees those hitboxes, which the server
+  already passes on. The fix is the same shape as `from_owner`: send to the
+  server, let it pass the request to the avatar's owner. It is not done because
+  nothing here can check it yet — no probe runs a race on a server — and network
+  code nobody has seen working is how the server came to be unable to tell an
+  avatar's own machine anything at all (CLAUDE.md §7, the last entry).
 - Restarting a session logs one `ERR_UNAUTHORIZED … on_despawn_receive` on
   each client. Every machine drops the old world at once, and the host's
   spawners announce the enemies they lose on the way out; those packets land

@@ -228,6 +228,33 @@ func restart(room_id: int, by_peer: int) -> String:
 	return ""
 
 
+## An operator hands every climber in a running room an oil canister. Dropped a
+## little above each of them and straight down, so who gets which is not left to
+## the pop a kill would give it.
+##
+## It exists for two reasons that happen to want the same verb: an operator
+## running an event can be generous on purpose, and the roommate probe needs a
+## way to make a server produce a canister without waiting on a lucky kill —
+## which is the only way to check that a pick-up crosses a real dedicated server.
+func give_oil(room_id: int) -> String:
+	var room: Room = rooms.get(room_id)
+	if room == null:
+		return "no such room"
+	if not room.running() or not is_instance_valid(room.world):
+		return "that room is not climbing"
+	var drops := room.world.get_node_or_null(^"Pickups") as DropDirector
+	if drops == null:
+		return "that room's pit has nowhere to put a canister"
+	var handed := 0
+	for avatar: Node2D in room.world.players.values():
+		if not is_instance_valid(avatar) or avatar.get(&"is_downed") == true:
+			continue
+		var can := drops.drop(avatar.global_position + Vector2(0.0, -90.0)) as CharacterBody2D
+		can.velocity = Vector2.ZERO
+		handed += 1
+	return "" if handed > 0 else "nobody in that room is on their feet"
+
+
 ## Build the room's world here and tell its members to build the same one.
 ##
 ## The order is the whole trick: the roster is locked first, so the picks travel

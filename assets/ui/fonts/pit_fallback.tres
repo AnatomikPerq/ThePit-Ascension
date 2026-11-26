@@ -1,0 +1,14 @@
+[gd_resource type="SystemFont" load_steps=3 format=3]
+
+[sub_resource type="SystemFont" id="SystemFont_emoji"]
+font_names = PackedStringArray("Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji")
+allow_system_fallback = false
+
+[sub_resource type="SystemFont" id="SystemFont_cjk"]
+font_names = PackedStringArray("Microsoft YaHei", "Yu Gothic", "Malgun Gothic", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "WenQuanYi Micro Hei")
+allow_system_fallback = false
+
+[resource]
+font_names = PackedStringArray("Arial", "Liberation Sans", "DejaVu Sans", "Helvetica", "sans-serif")
+allow_system_fallback = false
+fallbacks = Array[Font]([SubResource("SystemFont_cjk"), SubResource("SystemFont_emoji")])

@@ -18,11 +18,26 @@ extends Node
 signal score_changed(peer_id: int, score: int, combo: int)
 
 const SAVE_PATH := "user://thepit_save.cfg"
+## Config sections holding one climber's records are this plus the character id.
+const RECORD_SECTION := "record."
 
 ## The peer whose run this machine's HUD and end screens follow. 1 in solo and
 ## for a peer-to-peer host; the Net layer sets the real id on join.
 var local_peer_id: int = 1
 var best_score: int = 0
+
+## Where this machine's records are kept. A variable rather than the constant so
+## that a suite can point it somewhere else — and not the player's own file at
+## all when this process is a probe or a test run rather than the game: see
+## Harness. A harness that finishes a run must never be able to put it on the
+## developer's real book.
+var save_path: String = Harness.path_for(SAVE_PATH)
+
+## What each climber has managed on this machine, by character id. Kept apart
+## from `best_score`, which is the one number the main menu has always shown:
+## that is "the best this machine has done", and these are "the best SHE has
+## done", which is the number worth beating when you pick somebody else.
+var records: Dictionary[StringName, Record] = {}
 
 ## Every playable climber, in the order the select screen shows them.
 var roster: CharacterRoster
@@ -56,10 +71,28 @@ func _ready() -> void:
 	_fallback.name = "Run"
 	add_child(_fallback)
 	ledger = _fallback
+	load_save()
+
+
+## Read the save from `save_path`, replacing whatever is held. Missing keys keep
+## their defaults, so a save written before records existed still loads.
+func load_save() -> void:
+	best_score = 0
+	records.clear()
 	var cf := ConfigFile.new()
-	if cf.load(SAVE_PATH) == OK:
-		best_score = cf.get_value("run", "best_score", 0)
-		selected_character = StringName(cf.get_value("run", "character", ""))
+	if cf.load(save_path) != OK:
+		return
+	best_score = cf.get_value("run", "best_score", 0)
+	selected_character = StringName(cf.get_value("run", "character", ""))
+	for section in cf.get_sections():
+		if not section.begins_with(RECORD_SECTION):
+			continue
+		var record := Record.new()
+		record.best_score = int(cf.get_value(section, "best_score", 0))
+		record.best_ascent = float(cf.get_value(section, "best_ascent", 0.0))
+		record.runs = int(cf.get_value(section, "runs", 0))
+		record.wins = int(cf.get_value(section, "wins", 0))
+		records[StringName(section.trim_prefix(RECORD_SECTION))] = record
 
 
 func _relay_score(peer_id: int, score: int, combo: int) -> void:
@@ -129,19 +162,73 @@ func run_time_text() -> String:
 	return ledger.run_time_text()
 
 
-## Called once at the end of a run. Persists a new record for THIS machine's
-## player. Returns true if the local run set a new best score.
-func finish_run() -> bool:
+## One climber's book. Never null: asking about somebody who has not climbed
+## yet answers with an empty one, so callers have no opinion about first runs.
+func record_of(id: StringName) -> Record:
+	var found: Record = records.get(id)
+	return found if found != null else Record.new()
+
+
+## Called once at the end of a run, with who climbed, how far up they got
+## (0 at the floor, 1 at the surface) and whether they reached the top. Puts the
+## run on the books for THIS machine's player and returns true if it set a new
+## best score for the machine.
+func finish_run(character: StringName = &"", ascent: float = 0.0, won: bool = false) -> bool:
 	var run := local_run()
-	if run == null or run.score <= best_score:
+	if run == null:
 		return false
-	best_score = run.score
+	if character != &"":
+		var record: Record = records.get(character)
+		if record == null:
+			record = Record.new()
+			records[character] = record
+		record.runs += 1
+		record.wins += 1 if won else 0
+		record.best_score = maxi(record.best_score, run.score)
+		record.best_ascent = maxf(record.best_ascent, clampf(ascent, 0.0, 1.0))
+	var beaten := run.score > best_score
+	if beaten:
+		best_score = run.score
 	_save()
-	return true
+	return beaten
 
 
 func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("run", "best_score", best_score)
 	cf.set_value("run", "character", String(selected_character))
-	cf.save(SAVE_PATH)
+	for id: StringName in records:
+		var record := records[id]
+		var section := RECORD_SECTION + String(id)
+		cf.set_value(section, "best_score", record.best_score)
+		cf.set_value(section, "best_ascent", record.best_ascent)
+		cf.set_value(section, "runs", record.runs)
+		cf.set_value(section, "wins", record.wins)
+	cf.save(save_path)
+
+
+## What one climber has managed on this machine.
+class Record:
+	var best_score: int = 0
+	## The highest she has ever got, as a fraction of the climb.
+	var best_ascent: float = 0.0
+	## Runs finished — by dying, by winning, or by the session ending.
+	var runs: int = 0
+	var wins: int = 0
+
+
+	## The book as three short lines, for somewhere with room: the main menu.
+	func summary() -> String:
+		if runs <= 0:
+			return "NO RUNS YET"
+		return "BEST SCORE %d\nHIGHEST %d%% OF THE CLIMB\n%d RUNS  —  %d WON" % [
+			best_score, roundi(best_ascent * 100.0), runs, wins]
+
+
+	## The same book in one line, for somewhere without: a character stand.
+	## Empty for a climber nobody has played, so the stand shows nothing at all.
+	func line() -> String:
+		if runs <= 0:
+			return ""
+		return "BEST %d  ·  %d%%  ·  %d WON" % [
+			best_score, roundi(best_ascent * 100.0), wins]

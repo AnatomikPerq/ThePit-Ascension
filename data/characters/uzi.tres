@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/upgrades/uzi_railgun.tres" id="6_rail"]
 [ext_resource type="Resource" path="res://data/upgrades/uzi_double_jump.tres" id="7_jump"]
 [ext_resource type="Resource" path="res://data/upgrades/uzi_max_hp.tres" id="8_hp"]
+[ext_resource type="Resource" path="res://data/upgrades/air_dash.tres" id="9_dash"]
 
 [resource]
 resource_name = "uzi"
@@ -29,4 +30,4 @@ ranged_pose = 0.18
 muzzle_offset = Vector2(28, -10)
 weapon_scene = ExtResource("4_weapon")
 weapon_stats = ExtResource("5_stats")
-upgrades = Array[ExtResource("2_upgrade")]([ExtResource("6_rail"), ExtResource("7_jump"), ExtResource("8_hp")])
+upgrades = Array[ExtResource("2_upgrade")]([ExtResource("6_rail"), ExtResource("7_jump"), ExtResource("8_hp"), ExtResource("9_dash")])

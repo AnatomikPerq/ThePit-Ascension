@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/bomb.gd" id="1_script"]
 [ext_resource type="SpriteFrames" path="res://data/animations/bomb_frames.tres" id="2_frames"]
 [ext_resource type="Resource" path="res://data/enemies/bomb.tres" id="3_stats"]
+[ext_resource type="Material" path="res://assets/shaders/glow_red.tres" id="90_glow"]
+[ext_resource type="Texture2D" path="res://data/fx/light_soft.tres" id="91_light"]
 
 [sub_resource type="RectangleShape2D" id="Shape_Body"]
 size = Vector2(56, 48)
@@ -28,6 +30,7 @@ script = ExtResource("1_script")
 stats = ExtResource("3_stats")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+material = ExtResource("90_glow")
 scale = Vector2(2, 2)
 sprite_frames = ExtResource("2_frames")
 animation = &"falling"
@@ -42,6 +45,12 @@ collision_mask = 26
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ContactArea"]
 shape = SubResource("Shape_Contact")
+
+[node name="Glow" type="PointLight2D" parent="."]
+color = Color(1, 0.3, 0.2, 1)
+energy = 0.8
+texture = ExtResource("91_light")
+texture_scale = 1.5
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SRC_bomb")

@@ -16,14 +16,13 @@ vertical_alignment = 1
 
 [node name="DetailLabel" type="Label" parent="."]
 custom_minimum_size = Vector2(340, 44)
-modulate = Color(1, 1, 1, 0.7)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Hint"
 vertical_alignment = 1
 
 [node name="JoinBtn" type="Button" parent="."]
 custom_minimum_size = Vector2(130, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"SmallButton"
 text = "JOIN"

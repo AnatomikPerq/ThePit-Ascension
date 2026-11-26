@@ -70,6 +70,7 @@ func _run() -> void:
 		_finish()
 		return
 	await _check_each_other()
+	await _check_oil()
 	_finish()
 
 
@@ -166,6 +167,49 @@ func _check_each_other() -> void:
 	_expect("sees_the_other_climber_swing", _strikes_seen >= 1, true)
 	_say("own_avatar_moved", "%.0f px" % mine_moved)
 	_expect("own_avatar_not_echoed_back", absf(mine_moved - WALK * sqrt(2.0)) < 5.0, true)
+
+
+## Oil across a real dedicated server, where the three opinions a pick-up needs
+## live on three different machines: the SERVER moves the canister and sees who
+## touched it, the spawner mirrors it to a room neither client is the authority
+## of, and the HEART is added by the client that owns the avatar.
+##
+## The net probe cannot stand in for this. There the host is a player and the
+## authority at once; here the authority has no avatar and is a member of no
+## room — the arrangement that once left every client unable to kill anything
+## while a peer-to-peer session looked perfect.
+##
+## Both sides go one heart down on their own machine (the only machine that may),
+## the host — who is the server's owner, having registered first — asks the
+## server for a canister each, and each side must end up whole again.
+func _check_oil() -> void:
+	var world := _world()
+	if world == null:
+		_fail("oil", "no world to pick anything up in")
+		return
+	var mine: CharacterBody2D = world.players.get(Game.local_peer_id)
+	var pickups := world.get_node_or_null("Pickups") as DropDirector
+	if mine == null or pickups == null:
+		_fail("oil", "missing the avatar or the pickups container")
+		return
+	mine.health = mine.max_health - 1
+	var seen := [false]
+	pickups.child_entered_tree.connect(func(_node: Node) -> void: seen[0] = true)
+
+	if role == "host":
+		# Long enough for the mate to be a heart down too, and for both healths
+		# to have reached the server.
+		await _wait(2.0)
+		Hub.ask(&"run_command", ["room oil %d" % int(Hub.current_room.get("id", 0))])
+
+	var healed := await _await_condition(
+		func() -> bool: return mine.health == mine.max_health, 15.0)
+	_expect("oil_canister_mirrored_here", seen[0], true)
+	_expect("oil_heart_added_on_own_machine", healed, true)
+	var cleared := await _await_condition(func() -> bool: return pickups.alive() == 0, 15.0)
+	_expect("oil_canisters_gone", cleared, true)
+	# Hold on while the other side finishes: quitting first drops the room.
+	await _wait(3.0)
 
 
 func _world() -> Node:

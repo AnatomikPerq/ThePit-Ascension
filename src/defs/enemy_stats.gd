@@ -27,3 +27,9 @@ extends Resource
 
 ## Despawn once the enemy falls this far below the player it is tracking.
 @export var despawn_below: float = 1500.0
+
+## How likely a kill is to leave an oil canister, 0..1. This is only the roll:
+## how OFTEN the pit may pay at all is the DropDirector's business (World.tscn,
+## `Pickups`), so raising this makes a kill more likely to be the one that pays,
+## not the pit more generous.
+@export_range(0.0, 1.0, 0.01) var oil_chance: float = 0.0

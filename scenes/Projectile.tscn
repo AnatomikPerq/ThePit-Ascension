@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/projectile.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/sprites/projectile_blob.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://data/fx/light_soft.tres" id="91_light"]
 
 [sub_resource type="CircleShape2D" id="Shape_Blob"]
 radius = 14.0
@@ -17,11 +18,18 @@ collision_mask = 10
 script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+modulate = Color(1.5, 1.5, 1.5, 1)
 scale = Vector2(2, 2)
 texture = ExtResource("2_tex")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("Shape_Blob")
+
+[node name="Glow" type="PointLight2D" parent="."]
+color = Color(0.5, 1, 0.3, 1)
+energy = 0.75
+texture = ExtResource("91_light")
+texture_scale = 1.1
 
 [node name="Sync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SRC_projectile")

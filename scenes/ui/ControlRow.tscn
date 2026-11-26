@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3 uid="uid://cuicontrolrow01"]
+
+[ext_resource type="Script" path="res://src/ui/control_row.gd" id="1_script"]
+
+[node name="ControlRow" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 64)
+mouse_filter = 2
+theme_type_variation = &"ListRow"
+script = ExtResource("1_script")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Text" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Title" type="Label" parent="Row/Text"]
+layout_mode = 2
+text = "ACTION"
+
+[node name="Note" type="Label" parent="Row/Text"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "when it works"
+
+[node name="Keys" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
