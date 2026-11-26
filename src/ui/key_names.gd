@@ -80,11 +80,19 @@ static func first(action: StringName) -> String:
 ## Gameplay actions are bound by PHYSICAL key, so WASD is where the fingers are
 ## on any layout — and the cap has to show what is printed on that key on THIS
 ## keyboard, which on AZERTY is not the letter in project.godot. The display
-## server knows; under a headless one it hands the code back unchanged.
+## server knows.
+##
+## A headless one does not, and it must not be asked: it has no keyboard layout
+## and answers every call with an ERROR line. That is every row of the controls
+## list on every boot of a dedicated server — the main menu is built there for
+## one frame before the router replaces it — and it was thirteen lines of error
+## at the top of the server's log about nothing at all. The physical code is
+## the right answer there: nobody is looking at the caps.
 static func _of_key(key: InputEventKey) -> String:
 	var code := key.keycode
 	if code == KEY_NONE and key.physical_keycode != KEY_NONE:
-		code = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
+		if DisplayServer.get_name() != "headless":
+			code = DisplayServer.keyboard_get_keycode_from_physical(key.physical_keycode)
 		if code == KEY_NONE:
 			code = key.physical_keycode
 	if code == KEY_NONE:
