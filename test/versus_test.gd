@@ -146,3 +146,64 @@ func test_remote_hurt_takes_a_rivals_word_only_in_a_race() -> void:
 	avatar.remote_hurt()
 	assert_int(avatar.health) \
 		.override_failure_message("race: a rival's hit never landed").is_equal(4)
+
+
+# ── The server's check on a stomp it is asked to pass on ────────────────────
+## On a dedicated server a stomp on a rival travels attacker → server → victim,
+## and the server forwards it only if its own picture agrees. These ask that
+## check directly: there is no socket here to put a sender on the call.
+func test_a_stomp_from_on_top_of_the_head_is_believed() -> void:
+	_session(Net.Mode.RACE)
+	var victim := _avatar(3, Vector2(400.0, 0.0))
+	_avatar(2, Vector2(400.0, -60.0))
+	assert_str(victim._believe_rival_stomp(2)) \
+		.override_failure_message("an honest stomp would not be passed on").is_empty()
+	# Still in the air above, a few packets behind the dive — still believed.
+	_root.get_node("Avatar2").global_position = Vector2(470.0, -500.0)
+	assert_str(victim._believe_rival_stomp(2)).is_empty()
+
+
+func test_a_stomp_from_across_the_pit_is_not() -> void:
+	_session(Net.Mode.RACE)
+	var victim := _avatar(3, Vector2(400.0, 0.0))
+	var attacker := _avatar(2, Vector2(1400.0, -60.0))
+	assert_str(victim._believe_rival_stomp(2)) \
+		.override_failure_message("relayed a stomp from across the pit").contains("nowhere near")
+	attacker.global_position = Vector2(400.0, 300.0) # well below the victim's feet
+	assert_str(victim._believe_rival_stomp(2)) \
+		.override_failure_message("relayed a stomp from underneath").contains("nowhere near")
+	attacker.global_position = Vector2(400.0, -2000.0) # far above
+	assert_str(victim._believe_rival_stomp(2)).contains("nowhere near")
+
+
+func test_a_stomp_is_only_believed_in_a_race() -> void:
+	_session(Net.Mode.COOP)
+	var victim := _avatar(3, Vector2(400.0, 0.0))
+	_avatar(2, Vector2(400.0, -60.0))
+	assert_str(victim._believe_rival_stomp(2)) \
+		.override_failure_message("co-op: a teammate's stomp would cost a heart").is_not_empty()
+
+
+func test_a_stomp_needs_a_standing_climber_behind_it() -> void:
+	_session(Net.Mode.RACE)
+	var victim := _avatar(3, Vector2(400.0, 0.0))
+	assert_str(victim._believe_rival_stomp(7)) \
+		.override_failure_message("relayed a stomp from a peer with no climber").is_not_empty()
+	var attacker := _avatar(2, Vector2(400.0, -60.0))
+	attacker.is_downed = true
+	assert_str(victim._believe_rival_stomp(2)) \
+		.override_failure_message("relayed a stomp from a body on the floor").is_not_empty()
+	attacker.is_downed = false
+	victim.is_downed = true
+	assert_str(victim._believe_rival_stomp(2)) \
+		.override_failure_message("relayed a stomp onto a body on the floor").is_not_empty()
+
+
+## Away from a dedicated server nothing changes: a machine that does not own an
+## avatar neither applies nor passes on harm addressed to it.
+func test_remote_hurt_on_somebody_elses_avatar_does_nothing_here() -> void:
+	_session(Net.Mode.RACE)
+	var avatar := _avatar(3, Vector2.ZERO)
+	avatar.set_multiplayer_authority(3)
+	avatar.remote_hurt()
+	assert_int(avatar.health).is_equal(avatar.max_health)

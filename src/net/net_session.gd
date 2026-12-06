@@ -31,6 +31,18 @@ const HOST_GROUP: StringName = &"net_session"
 const MODE_COOP: int = 0
 const MODE_RACE: int = 1
 
+## A dedicated server passes on at most one owner-addressed message of a kind per
+## sender per this many physics ticks (half a second at 120 Hz) — see
+## `relay_to_owner`. The one user today is a stomp on a rival, and the rival is
+## invincible for a full second after it lands, so an honest client never comes
+## near it.
+const RELAY_MIN_GAP_TICKS: int = 60
+
+## Somebody asked this server to pass a message on and was turned down. Nothing
+## in the game listens: it is there for the server to log, the way the movement
+## guard's tripwire is, and for the suites to watch.
+signal relay_refused(sender: int, method: StringName, why: String)
+
 ## False solo and in the menus. Every networked code path in the game is gated
 ## on it, which is what "single-player never opens a socket" means in practice.
 var active: bool = false
@@ -44,6 +56,9 @@ var room_id: int = 0
 var peers: Array[int] = []
 ## peer -> the climber it locked in, `CharacterRoster.SPECTATOR` for a watcher.
 var characters: Dictionary[int, StringName] = {}
+
+## "sender:method" -> the physics tick of the last message relayed. Server only.
+var _relayed_at: Dictionary[String, int] = {}
 
 
 ## The session a node belongs to: its world's, or the local machine's when the
@@ -211,6 +226,91 @@ func from_owner(node: Node, method: StringName, args: Array = []) -> bool:
 					node.callv(&"rpc_id", [peer_id, method] + args)
 		return true
 	return sender == 1
+
+
+## Send `method` to the one machine that owns `node` — for a message only the
+## owner may act on, from somebody who is NOT the owner: a rival telling a
+## climber it was stomped on. `from_owner` is the other direction.
+##
+## Peer-to-peer that is a plain `rpc_id` to the owner, exactly what the callers
+## did before this existed. A CLIENT in a dedicated-server room cannot do that —
+## it has no connection to the owner, and the server relays nothing on its own —
+## so it addresses the server, and the server passes it on behind
+## `relay_to_owner`. Same shape as `broadcast` + `from_owner`, one addressee.
+func to_owner(node: Node, method: StringName, args: Array = []) -> void:
+	if not active:
+		return
+	var target := node.get_multiplayer_authority()
+	if room_id != 0 and node.multiplayer.get_unique_id() != 1:
+		target = 1
+	node.callv(&"rpc_id", [target, method] + args)
+
+
+## The guard on an RPC sent through `to_owner`, called first thing:
+##
+##     if not session.relay_to_owner(self, &"remote_hurt", [], _believe_rival):
+##         return
+##
+## True when this machine owns `node` and should act on it — whom to believe is
+## then the method's own business, as it always was. Anywhere else it is false,
+## and if this machine is the dedicated server of the room it passes the message
+## on to the owner when `relay_refusal` and `vet` both allow it.
+##
+## The server is not a megaphone. It never forwards from outside the room, from
+## the owner to itself, to anybody outside the room, or faster than
+## RELAY_MIN_GAP_TICKS; and `vet(sender) -> String` lets the method add what
+## only it knows — for a stomp, that this is a race and the server's own picture
+## has the attacker on top of the victim. A non-empty answer is the reason for
+## refusing.
+func relay_to_owner(node: Node, method: StringName, args: Array = [],
+		vet: Callable = Callable()) -> bool:
+	if node.is_multiplayer_authority():
+		return true
+	var api := node.multiplayer
+	var me := api.get_unique_id()
+	var sender := api.get_remote_sender_id()
+	var target := node.get_multiplayer_authority()
+	var tick := Engine.get_physics_frames()
+	var why := relay_refusal(me, sender, target, method, tick)
+	if why == "" and vet.is_valid():
+		why = String(vet.call(sender))
+	if why != "":
+		# Only the relay reports. A client handed somebody else's message has
+		# simply received something that was not for it.
+		if relays_here(me):
+			relay_refused.emit(sender, method, why)
+		return false
+	_relayed_at["%d:%s" % [sender, method]] = tick
+	node.callv(&"rpc_id", [target, method] + args)
+	return false
+
+
+## True when `me` is the machine that simulates this room without playing in it:
+## a dedicated server. The only place anything is ever relayed.
+func relays_here(me: int) -> bool:
+	return active and room_id != 0 and me == 1 and not peers.has(1)
+
+
+## Why a message from `sender`, for the owner `target`, must not be passed on —
+## or "" when it may. A pure function of its arguments and the room, so the
+## suites can ask it without a socket.
+func relay_refusal(me: int, sender: int, target: int, method: StringName,
+		tick: int) -> String:
+	var key := "%d:%s" % [sender, method]
+	var why := ""
+	if not relays_here(me):
+		why = "this machine relays nothing"
+	elif sender == 0 or sender == 1:
+		why = "not from a client"
+	elif not peers.has(sender):
+		why = "from peer %d, who is not in room %d" % [sender, room_id]
+	elif not peers.has(target):
+		why = "for peer %d, who is not in room %d" % [target, room_id]
+	elif sender == target:
+		why = "from the owner, about itself"
+	elif _relayed_at.has(key) and tick - _relayed_at[key] < RELAY_MIN_GAP_TICKS:
+		why = "too soon after the last %s" % method
+	return why
 
 
 # ── Replication scope ───────────────────────────────────────────────────────

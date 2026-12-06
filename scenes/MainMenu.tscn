@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://cmainmenu01"]
+[gd_scene load_steps=13 format=3 uid="uid://cmainmenu01"]
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
@@ -9,6 +9,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/SettingsPanel.tscn" id="7_settings"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ControlsPanel.tscn" id="8_controls"]
 [ext_resource type="SpriteFrames" path="res://data/animations/cyn_frames.tres" id="9_frames"]
+[ext_resource type="PackedScene" path="res://scenes/ui/FeedbackPanel.tscn" id="10_feedback"]
+[ext_resource type="PackedScene" path="res://scenes/ui/UpdatePanel.tscn" id="11_update"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ConsentPanel.tscn" id="12_consent"]
 
 [sub_resource type="Gradient" id="Gradient_menu_embers"]
 offsets = PackedFloat32Array(0, 0.15, 0.75, 1)
@@ -69,6 +72,7 @@ texture = ExtResource("6_logo")
 stretch_mode = 0
 
 [node name="BestScore" type="Label" parent="."]
+auto_translate_mode = 2
 visible = false
 layout_mode = 1
 anchors_preset = 5
@@ -102,6 +106,7 @@ layout_mode = 2
 text = "START"
 
 [node name="CharacterBtn" type="Button" parent="UI"]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(440, 62)
 layout_mode = 2
 text = "CHARACTER: CYN"
@@ -129,6 +134,7 @@ text = "QUIT"
 [node name="Seed" type="LineEdit" parent="UI"]
 custom_minimum_size = Vector2(440, 44)
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../Corner/FeedbackBtn")
 placeholder_text = "SEED — EMPTY FOR A NEW PIT"
 alignment = 1
 max_length = 24
@@ -173,6 +179,7 @@ text = "CYN"
 horizontal_alignment = 1
 
 [node name="Record" type="Label" parent="Climber"]
+auto_translate_mode = 2
 layout_mode = 0
 offset_left = 10.0
 offset_top = 354.0
@@ -184,6 +191,7 @@ text = "NO RUNS YET"
 horizontal_alignment = 1
 
 [node name="Help" type="Label" parent="."]
+auto_translate_mode = 2
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -222,6 +230,47 @@ theme_override_constants/outline_size = 2
 text = "You start at depth 16000. The surface does not expect you."
 horizontal_alignment = 1
 
+[node name="Corner" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -560.0
+offset_top = -52.0
+offset_right = -24.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 16
+alignment = 2
+
+[node name="Version" type="Label" parent="Corner"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "v0.0.0"
+vertical_alignment = 1
+
+[node name="FeedbackBtn" type="Button" parent="Corner"]
+layout_mode = 2
+focus_neighbor_left = NodePath("../../UI/Seed")
+focus_neighbor_top = NodePath("../../UI/Seed")
+theme_type_variation = &"SmallButton"
+text = "FEEDBACK"
+
+[node name="UpdatePanel" parent="." instance=ExtResource("11_update")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -760.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 84.0
+grow_horizontal = 0
+
 [node name="CharacterSelect" parent="." instance=ExtResource("4_select")]
 visible = false
 
@@ -230,5 +279,13 @@ visible = false
 layout_mode = 1
 
 [node name="ControlsPanel" parent="." instance=ExtResource("8_controls")]
+visible = false
+layout_mode = 1
+
+[node name="FeedbackPanel" parent="." instance=ExtResource("10_feedback")]
+visible = false
+layout_mode = 1
+
+[node name="ConsentPanel" parent="." instance=ExtResource("12_consent")]
 visible = false
 layout_mode = 1

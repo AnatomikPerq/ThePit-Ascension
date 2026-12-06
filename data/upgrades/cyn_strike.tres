@@ -11,4 +11,4 @@ title = "SIDEWAYS STRIKE"
 subtitle = "A punch at your own height"
 effect = 1
 icon = ExtResource("2_icon")
-key_hint = "LMB"
+action = &"attack"

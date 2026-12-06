@@ -4,8 +4,9 @@ What is in the game, what it means, and where its numbers live. Nothing gets
 added to the inventory below without somebody being answerable for it: either
 the owner asked, or it went in under the authority he handed over on
 9 November 2026 and is listed as such (see CLAUDE.md §1, and
-[The November update](#the-november-update) at the bottom of this file).
-Fixing and removing is always in scope.
+[The November update](#the-november-update) and
+[Stage 0 of the roadmap](#stage-0-of-the-roadmap--delivery-december-2026) at
+the bottom of this file). Fixing and removing is always in scope.
 
 ## Theme
 
@@ -45,7 +46,7 @@ Sprite sources live in `assets/sprites/src/*.aseprite`; exported PNGs in
 | Built-in ability | Dash down |
 | Objects | Trampoline (left by a killed slime), Bomb (falls past you), Oil canister (sometimes left by a kill) |
 | Platforms | Static, Moving (horizontal / vertical) — both breakable |
-| Set pieces | Diamond, Bridge, Lattice, Chimney, Stair, Stones — one per level from level 2 |
+| Set pieces | Diamond, Bridge, Lattice, Chimney, Stair, Stones, Hourglass, Switchback, Eaves, Ladders, Chasm, Gallery — twelve, one per level from level 2 |
 | Worlds | 1 (the pit), 8 levels × 2000 depth, each with a name |
 | Bosses | none |
 | Modes | Solo, Co-op, Race — plus watching, in a session |
@@ -81,7 +82,7 @@ back half of a twice-as-long climb at the maximum rate:
 | Jump | 100% | 92% of Cyn's | 100% |
 | Jumps to start | 1 | 2 | 1 |
 | Attack | fist, 0.35 s, 96×96 | blade, 0.23 s, 80×96, top to bottom | **none** — reserved |
-| Second button | — | **pistol**: a bullet straight out to the side, 2 s cooldown | **railgun**: taken out and put away, aimed by mouse |
+| Second button | — | **pistol**: a bullet straight out to the side, 2 s cooldown | **railgun**: taken out and put away, aimed by mouse or right stick |
 | Unlocks | Double Jump · Sideways Strike · Shockwave · +1 Max HP | Sword Slash · Pistol · Triple Jump | Railgun · Double Jump · +1 Max HP |
 
 Everything in that table is a field on a `CharacterDef` in `data/characters/`.
@@ -394,34 +395,62 @@ beams, bombs and blasts ignore it, and it has no `EnemyCombat`.
 
 Everything the generator makes is rows of random ledges, and sixteen thousand
 pixels of that reads as one texture. So each level from the second up now holds
-one **set piece** — an arrangement that was drawn rather than rolled:
+one **set piece** — an arrangement that was drawn rather than rolled. There are
+twelve; a climb has seven levels that get one, never the same piece twice
+running, so no two runs need show the same seven.
 
-| | Shape |
-| :--- | :--- |
-| Diamond | out to the walls and back in to a single ledge at the top |
-| Bridge | a floor right across the shaft with one hole in it, and a stone under the hole |
-| Lattice | a quincunx of three-block ledges — many ways up, none of them straight |
-| Chimney | two wide shelves a side and a column of stones between them; the way up weaves |
-| Stair | a long staircase from one wall to the other, mirrored half the time |
-| Stones | the lattice with two-block stones and wider gaps |
+| | Shape | The way up |
+| :--- | :--- | :--- |
+| Diamond | out to the walls and back in to a single ledge at the top | widen, then funnel |
+| Bridge | a floor right across the shaft with one hole in it, and a stone under the hole | the stone, then up through the hole |
+| Lattice | a quincunx of three-block ledges | many ways, none of them straight |
+| Chimney | two wide shelves a side and a column of stones between them | it weaves |
+| Stair | a long staircase from one wall to the other, mirrored half the time | step by step across the shaft |
+| Stones | the lattice with two-block stones and wider gaps | as the lattice, with less to land on |
+| Hourglass | everything funnels onto one three-block stone in the middle, then fans back out — the opposite of Diamond | in to the middle, out to the sides |
+| Switchback | long shelves alternating sides, each with a shelf over it | run the length of each and jump up at the far end |
+| Eaves | a fifteen-block roof over the middle | the obvious way up the middle ends under the roof: go out to the lips beyond its edges and climb over |
+| Ladders | two narrow columns of stones joined by a bridge halfway up | above the bridge only one of them carries on to the top |
+| Chasm | shelves that stop at a four-block void | every way up is a running jump across |
+| Gallery | a floor with a trapdoor, under a roof too low to jump in | up through the trapdoor, walk out to either end, climb onto the roof |
+
+The last six are Stage 0's content; the first six are November's.
 
 A set piece is **data**. `StructureDef.layout` is the drawing itself — one
-character per block, `#` solid, top row first — so a seventh is a `.tres` in
+character per block, `#` solid, top row first — so a thirteenth is a `.tres` in
 `data/worlds/structures/` and a row in the profile's list, and repainting one is
 editing a string in the inspector. Which one a level gets, how high in the level
 it stands and which way round it is are three draws per level, made before the
 rows are; rows keep out of its band.
 
-Fairness is a property of the drawing and is written down where the drawing is
+Fairness is a property of the drawing, written down where the drawing is
 (`src/defs/structure_def.gd`): the bottom row is reached from random ledges that
 could be anywhere, so it is spread across the width; rows are 120–125 px apart,
-inside Tessa's first jump; and no ledge sits directly over the one you would
-jump from, because platforms are solid from below.
+inside Tessa's first jump; no ledge sits directly over the one you would jump
+from, because platforms are solid from below; every bottom ledge has a way to
+the top row; and no bottom ledge is much wider than five blocks, because a
+climber who comes up under one has to get round its end. **It is no longer a
+paragraph somebody has to keep.** `test/world_generation_test.gd` flies every
+drawing in the list, both ways round, with every distinct way of jumping on the
+roster and nothing unlocked, and fails on any of it — so a piece that cannot be
+climbed by all three cannot go in.
 
-What it did to the climb, over 40 seeds (`tools/world_balance.gd`): the mean
-step between two things you can stand on went from 314 → 252 px on level 7 and
-359 → 263 px on level 8, and from 74 → 110 px on level 2. The pit is a little
-sparser where it was dense and has somewhere to stand where it was nearly empty.
+What the first six did to the climb, over 40 seeds (`tools/world_balance.gd`):
+the mean step between two things you can stand on went from 314 → 252 px on
+level 7 and 359 → 263 px on level 8, and from 74 → 110 px on level 2. The pit
+became a little sparser where it was dense and got somewhere to stand where it
+was nearly empty.
+
+What the second six did, the same way — mean step between footholds, per level:
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| six pieces | 79 | 109 | 134 | 166 | 181 | 205 | 251 | 263 |
+| twelve pieces | 79 | 110 | 134 | 168 | 181 | 193 | 254 | 257 |
+
+Within noise on the low levels and on level 7, and better on levels 6 and 8
+(12 and 6 px): the new pieces' rows are 120 px apart, a smaller step than the
+random rows they replace that high up.
 
 ### What a machine remembers
 
@@ -475,6 +504,137 @@ again — and not while you are still inside the squeeze, because that is just
 another heart. Rivals are not part of it: a race is fought with attacks, not
 by standing on somebody until the ceiling logic notices.
 
+## The gamepad
+
+The whole game plays from a pad, beside the keyboard and mouse rather than
+instead of them: the pad buttons are extra bindings on the same actions, in
+`project.godot` `[input]`, which is the authority if this table and it ever
+disagree. Buttons are named the Xbox way because SDL maps every pad onto that
+layout — on a PlayStation pad, A is the cross.
+
+| | Pad | Keyboard and mouse |
+| :--- | :--- | :--- |
+| Move | left stick, or d-pad | WASD, arrows |
+| Jump | A | SPACE, W |
+| Dash down | left stick pushed well down, or d-pad down | S, ↓ |
+| Attack | X or RT | LMB, Z |
+| Second attack — Tessa's pistol, Uzi's railgun out and away | Y or LT | RMB, X |
+| Aim the railgun | right stick | the mouse |
+| Shockwave | B | C |
+| Air dash | RB | SHIFT |
+| Pick somebody up | LB | E |
+| Pause | START | ESC |
+| Restart | BACK | R |
+| Upgrade menu | A takes the focused card; X, Y, B take the first three | Z, X, C, V, B, or the focused card |
+| Watching | Y swaps follow and free camera; left stick or d-pad switches climber — the stick once per lean, not once per frame; RB / LB zoom | TAB; A / D; E / Q or the wheel |
+| Menus | d-pad moves, A chooses, B backs out | arrows, ENTER, ESC |
+
+Y, RB and LB each mean one thing while you climb and another while you watch,
+for the reason E always has: you can only be doing one of the two, because
+watching means having no avatar to act with.
+
+**Walking on a pad is always full speed.** A half-tilted stick does not walk her
+at half pace (`scripts/player.gd` takes the sign of the stick, not its size),
+because every gap in the pit is measured against the full run-up: a gentle
+thumb would quietly shorten every running jump and make gaps the level was
+built to be crossable uncrossable.
+
+**The aim stays where you left it.** Letting go of the right stick does not
+swing the railgun round; drawn with the stick at rest, it points the way she is
+facing. What goes over the network is the same angle the mouse produces, so
+nobody in a session can tell which you are using.
+
+**Every hint follows the device in your hands.** Pick up the pad and the upgrade
+cards, the HUD chips, the controls list, the spectator's line and the main
+menu's help all name its buttons; touch the mouse or a key and they name those
+again. A pad lying on the desk with a drifting stick does not flip them, and
+while the pad is in charge the mouse pointer is hidden.
+
+**What only a person holding a real pad can still check.** Nobody has. The
+bindings, the device switching, the stick aiming and every menu walked without
+a mouse are covered by `test/gamepad_test.gd` and `test/focus_test.gd`, but
+whether the layout feels right, whether the dead zones are right on a worn
+stick, and whether aiming a bouncing beam with a thumb is any fun are questions
+for a hand, not a suite.
+
+## Languages
+
+The game is in **Russian and English**. The LANGUAGE row in settings offers
+AUTO, ENGLISH and РУССКИЙ, and changes every screen at once with no restart;
+AUTO follows the operating system — Russian on a Russian one, English on
+anything else, because English is the one language never missing a string.
+
+The English is in the scenes and resources themselves; the Russian is in
+`assets/i18n/*.ru.po`, one file per area (`ui`, `online`, `input`, `extras`,
+`update`), each keyed by the English exactly as the game shows it. Level names,
+upgrade titles and their one-line descriptions are translated like everything
+else. What a dedicated server tells a player arrives as a code and is worded by
+the player's own game in the player's language.
+
+**Text an operator wrote is never translated**: a server's message of the day,
+its name, a kick or ban reason typed on the console, a room's closing note. It
+is somebody's words, not the game's, and is shown exactly as written. Names,
+seeds and chat lines are not translated either, and the server's own log and
+console stay in English.
+
+## Run reports
+
+The game can send a short report of each run you finish, so the developer can
+see where the pit is unfair — which level ends most climbs, what does the
+ending, which upgrades get picked and which get passed over. **It sends nothing
+unless you said yes.**
+
+**When you are asked.** Once, on the main menu, the first time a released build
+starts — never in the middle of a run. SHARE and DON'T SHARE are the same size,
+and the highlight starts on DON'T SHARE. Closing the question any other way
+(ESC, B, back) counts as no and is remembered; it does not come back. A copy of
+the game run from source, a test, a probe and a dedicated server never send
+anything and never ask.
+
+**What one report says** — this is the whole of `src/telemetry/run_report.gd`,
+which is also exactly what the directory will accept:
+
+| | |
+| :--- | :--- |
+| Which build | the build number and version name, and the first twelve characters of the content fingerprint — which pit a seed means in that build |
+| Which run | the mode (solo, co-op, race), how many climbers it started with, which climber you played, the pit's seed, and whether you were on keyboard or gamepad when it ended |
+| How it ended | won, died, lost (still standing when a rival won the race) or left (walked away mid-climb); what took your last heart, if one did; the level you were on and how many there are; how far up you were, from 0 at the floor to 1 at the surface; hearts left and hearts you could have had |
+| On the way | score, kills, best combo, how long the run lasted in game ticks (pauses included), every upgrade you took in order, what was on the menu each time you took one, and what hurt you, with how many times each |
+
+The directory adds one thing when it stores a report: the date it arrived, with
+no time of day.
+
+**What is not in it.** Your name, your account, your address, anything that
+identifies you, your computer or this installation, and any text you could have
+typed — every word in a report comes from a short fixed list of letters and
+digits, and the directory refuses one that does not. The directory does not
+write down the address a report came from. Nothing is kept on your machine
+either: a report that cannot be sent is thrown away, not saved for later.
+
+**Changing your answer.** SETTINGS → SHARE RUN REPORTS, at any time, including from
+the pause menu; the game reads it at the moment a run ends, so it applies to
+the run you are in. RESET TO DEFAULTS turns sharing off if you had said yes, and
+does not ask again. Reports already sent cannot be picked out and deleted,
+because nothing in them says whose they are — [SERVER.md](SERVER.md#run-reports)
+says the same to the people who run a directory.
+
+**What hurt you.** The names a report uses for what took a heart:
+
+| Id | What it means |
+| :--- | :--- |
+| `golem`, `slime`, `pursuer`, `bat`, `spitter` | that enemy's body, or landing on it in a way it does not allow |
+| `spit` | the spitter's acid blob |
+| `bomb` | caught in a bomb's blast |
+| `bomb_point_blank` | a bomb set off against your own body (two hearts) |
+| `crush` | squeezed between two pieces of the level |
+| `rival` | another racer's strike, shockwave, shot, beam or dash-stomp |
+| `own_beam` | your own railgun beam coming back at you |
+| `enemy`, `blast` | an enemy or a blast that could not name itself |
+
+An enemy's id is the name of its stats file in `data/enemies/`, so an enemy
+added later names itself the same way. The list lives in
+`src/telemetry/hurt_cause.gd`.
+
 ## Where the numbers live
 
 Code defines behaviour; `.tres` files define numbers. If you are tuning,
@@ -484,7 +644,7 @@ you should be in the inspector, not a script.
 | :--- | :--- |
 | A climber: hearts, jump, starting jumps, attack scene, frames, upgrades | `data/characters/*.tres` (CharacterDef) |
 | Which climbers exist and in what order | `data/characters/roster.tres` (CharacterRoster) |
-| One upgrade: title, subtitle, effect | `data/upgrades/*.tres` (UpgradeDef) |
+| One upgrade: title, subtitle, effect, icon, the action it is on | `data/upgrades/*.tres` (UpgradeDef) |
 | One weapon: dwell, how far out it sits, reach | exports on `Strike.tscn` / `SwordStrike.tscn` |
 | World geometry, platform ramps, spawn pacing, milestones, camera | `data/worlds/pit.tres` (WorldProfile) |
 | World textures, background gradient | `data/worlds/pit_theme.tres` (WorldTheme) |
@@ -510,11 +670,23 @@ you should be in the inspector, not a script.
 | How long a level banner and a notification stay; the last-heart pulse | the clips in `LevelBanner.tscn` and `HUD.tscn` |
 | The fade between scenes | the `fade_in` clip in `scenes/ui/Fade.tscn` |
 | Crush recovery window | `CrushRecoveryTimer.wait_time` on `Player.tscn` |
+| Every binding, keyboard, mouse and pad, and each stick's dead zone (walk 0.3, dive 0.7, aim 0.4) | `[input]` in `project.godot` |
+| Every string a player reads, in Russian | `assets/i18n/*.ru.po` — the English is the text in the scenes and `.tres` files themselves |
+| The languages on offer | `Settings.LANGUAGES` and the `Language` row's `choices` in `scenes/ui/SettingsPanel.tscn` |
+| Where the game asks for a newer build, and the key a release must be signed with | `data/update/channel.tres` (UpdateChannel) |
+| This build's version and build number | `application/config/version` and `application/config/build` in `project.godot` — stamped by the release script into the copy it exports from, so a checkout is build 0 |
+| Every address the game sends a player to (issues, releases) | `src/ui/project_links.gd` (ProjectLinks) |
+| What a run report may contain, and each field's limits | `src/telemetry/run_report.gd` (RunReport) — code, not data, because it is the schema both ends parse with |
+| Whether this player shares run reports | `share_runs` in the player's settings file (`Settings.share_runs`: `unasked`, `yes`, `no`), set by `ConsentPanel` and the SHARE RUN REPORTS row |
+| Whether a directory takes run reports, how many per address per minute, the disk ceiling | `runs/accept`, `runs/per_minute`, `runs/max_disk_mb` in the directory's `server.cfg` — see [SERVER.md](SERVER.md#run-reports) |
 
 Player movement constants are still literals in `player.gd` — they are the
 game feel, changed rarely and reviewed hard. `JUMP_CUT` and `AIR_DASH_SPEED`
 joined them there, for the same reason. So are the two screen-shake
-numbers in `fx.gd`. Everything else is data.
+numbers in `fx.gd`. The updater's few numbers — how many failed starts roll a
+build back, how many frames prove it started, how long a download may stall —
+are constants and variables in `src/update/`, because they are safety limits,
+not tuning. Everything else is data.
 
 ## Audio
 
@@ -655,6 +827,45 @@ made — see "Sprites still to draw".
 
 **What was looked at and left alone**, because he had ruled on it: Tessa's
 single heart and no heal, the spitter demanding a dash, `Engine.time_scale`.
+
+## Stage 0 of the roadmap — delivery (December 2026)
+
+The first stage of the two-year roadmap the owner approved on 7 December 2026
+([ROADMAP.md](ROADMAP.md) §7, «Этап 0»). Its goal is that an update reaches a
+player by itself, and that the game can be played from a pad, in Russian or
+English. It went in under the delegation of 9 November, like the November
+update.
+
+**The six set pieces are the only game content in it.** Everything else is how
+the game reaches a player and how a player uses it: no enemy, ability,
+character, world, boss or mechanic went in, and the inventory above changed in
+one row.
+
+| | In one line |
+| :--- | :--- |
+| Self-update | a released build finds a newer one, asks, fetches it, verifies it against a key it shipped with, and comes up as it on the next start — rolled back if it does not start. Off until the owner makes the signing key |
+| Gamepad | every action, the railgun aimed by the right stick, hints that name the buttons of the device in your hands — see [The gamepad](#the-gamepad) |
+| Languages | Russian and English, switchable in settings, AUTO following the OS — see [Languages](#languages) |
+| Server messages as codes | a refusal, notice, kick or system line arrives as a code the player's own game words in its own language (protocol 5); what an operator typed is shown as written |
+| Every menu without a mouse | a focus frame that is never lost, panels that keep it inside them and give it back, lists that keep it across a redraw |
+| The feedback panel | the build, a prefilled bug report, the log folder and the build facts on the clipboard — and nothing about the person |
+| Run reports | the owner's decision of 7 December 2026 («Включай»): for a player who says yes, a released build tells the directory how each run went — what ended it and what each upgrade menu offered — so the stage 1 gate can be measured. Asked once, both answers the same size, the focus on the one that declines — see [Run reports](#run-reports) |
+| The release script and CI | `tools/release.sh` makes every artifact from a clean copy of a commit; the full suite runs on every push (`.github/workflows/tests.yml`). See [RELEASE.md](RELEASE.md) |
+| Six set pieces | Hourglass, Switchback, Eaves, Ladders, Chasm, Gallery — twelve in all, each proved climbable by a test that flies it |
+
+**A debt closed.** A dash-stomp on a rival's head in a race went nowhere on a
+dedicated server — clients there are connected to nobody but the server, so
+the attacker bounced and the rival lost nothing. The server now passes it on,
+after checking it came from a member of the room, about another, in a race, and
+that its own picture has the one roughly on top of the other.
+[NETWORKING.md](NETWORKING.md#what-the-server-passes-on-between-clients) has
+the rules and why each is there.
+
+**What is left, and whose it is.** The signing key, which only the owner
+should make; the store page, whose
+text is in `docs/STORE_PAGE.md`; Cyn's record spoiled by probe runs; the oil and
+the last-heart pulse, never played by hand; and a real pad, which nobody has
+held. ROADMAP.md §7 keeps that list.
 
 ## Deliberate history
 

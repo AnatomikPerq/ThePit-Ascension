@@ -159,6 +159,13 @@ var is_crushed: bool = false
 ## death is unchanged — it ends the run.
 var is_downed: bool = false
 
+## What has taken this climber's hearts this run, by HurtCause id, and what took
+## the last one. For the run report and for nothing else: no rule in the game
+## reads either. Written only where a heart actually comes off, which is only
+## ever on the machine steering the avatar, and never replicated.
+var hurt_by: Dictionary[String, int] = {}
+var last_hurt: StringName = &""
+
 var facing_right: bool = true
 
 var current_strike: Node = null
@@ -480,7 +487,10 @@ func _handle_input() -> void:
 	if flying:
 		_handle_flight_input()
 	else:
-		var dir := Input.get_axis("move_left", "move_right")
+		# Whole steps only: a stick half-tilted would otherwise walk her at half
+		# SPEED, and every gap in the pit is measured against the full run-up —
+		# tools/world_balance.gd says so level by level. Keys give ±1 or 0 anyway.
+		var dir := signf(Input.get_axis("move_left", "move_right"))
 		# A burst in progress owns the sideways speed until it is over.
 		if not air_dashing:
 			velocity.x = dir * SPEED
@@ -717,7 +727,8 @@ func muzzle_position() -> Vector2:
 
 
 func _try_shoot() -> void:
-	if not ranged_cd_timer.is_stopped() or character == null 			or character.ranged_scene == null:
+	if not ranged_cd_timer.is_stopped() or character == null \
+			or character.ranged_scene == null:
 		return
 	ranged_cd_timer.start()
 	shot_pose_timer.start()
@@ -801,7 +812,7 @@ func _on_hostile_area(area: Area2D) -> void:
 	# be `hurt_box.monitoring` in _ready().
 	if not session.is_versus():
 		return
-	_take_hit_from(area)
+	_take_hit_from(area, HurtCause.RIVAL)
 
 
 ## Something WE fired has reached us. Today that is one thing: a railgun beam,
@@ -818,11 +829,11 @@ func _on_own_area(area: Area2D) -> void:
 		return
 	if not bool(area.get_meta(&"self_harm", false)):
 		return
-	_take_hit_from(area)
+	_take_hit_from(area, HurtCause.OWN_BEAM)
 
 
-func _take_hit_from(area: Area2D) -> void:
-	if not take_damage():
+func _take_hit_from(area: Area2D, cause: StringName) -> void:
+	if not take_damage(1, cause):
 		return
 	# Shoved away from whoever hit us, on top of take_damage()'s knockback. This
 	# used to write velocity.x directly, which _handle_input() overwrote on the
@@ -831,7 +842,9 @@ func _take_hit_from(area: Area2D) -> void:
 
 
 ## Coming down on a rival's head while dashing. The rebound is ours to apply;
-## the hit is theirs to resolve, so it goes to their machine as a request.
+## the hit is theirs to resolve, so it goes to their machine as a request —
+## directly peer-to-peer, through the server on a dedicated one, where clients
+## cannot reach each other (see remote_hurt).
 func _resolve_versus_stomp() -> void:
 	for i in get_slide_collision_count():
 		var hit := get_slide_collision(i)
@@ -845,7 +858,7 @@ func _resolve_versus_stomp() -> void:
 		rebound(PVP_STOMP_REBOUND)
 		Audio.play(&"stomp")
 		Fx.shake(0.4)
-		other.rpc_id(other.get_multiplayer_authority(), &"remote_hurt")
+		session.to_owner(other, &"remote_hurt")
 		return
 
 
@@ -900,14 +913,16 @@ func _apply_shove(delta: float) -> void:
 
 # ── Damage & Crush ──────────────────────────────────────────────────────────
 ## `amount` is almost always one heart. A bomb that goes off against your body
-## takes two, which is the only reason this is a parameter.
-func take_damage(amount: int = 1) -> bool:
+## takes two, which is the only reason this is a parameter. `cause` is a
+## HurtCause id — a label for the run report, and nothing in play reads it.
+func take_damage(amount: int = 1, cause: StringName = &"") -> bool:
 	# Health belongs to the owning machine; puppets never take damage locally.
 	if session.active and not is_multiplayer_authority():
 		return false
 	if invincible or flying or not can_input or is_downed:
 		return false
 	health -= maxi(amount, 1)
+	_note_hurt(cause)
 	invincible = true
 	inv_timer.start()
 	air_dashing = false
@@ -921,6 +936,26 @@ func take_damage(amount: int = 1) -> bool:
 	if health <= 0:
 		_die()
 	return true
+
+
+## Counted where the heart came off, so only a hit that landed is a hit: one
+## absorbed by invincibility was not. Both paths that take a heart call this and
+## nothing else writes the table. A hit with no cause still moves `last_hurt`,
+## so a death is never blamed on whatever happened to hurt before it.
+func _note_hurt(cause: StringName) -> void:
+	last_hurt = cause
+	if cause == &"":
+		return
+	var key := String(cause)
+	if hurt_by.has(key) or hurt_by.size() < RunReport.MAX_CAUSES:
+		hurt_by[key] = hurt_by.get(key, 0) + 1
+
+
+## A fresh tally, for the start of a run. An avatar is built per run today, so
+## this is belt and braces — but the tally must never outlive the run it counts.
+func reset_hurts() -> void:
+	hurt_by.clear()
+	last_hurt = &""
 
 
 ## Being squeezed costs a heart and spits you out. The old penalty was two
@@ -937,6 +972,7 @@ func _handle_crush() -> void:
 	_set_phasing(true)
 
 	health -= 1
+	_note_hurt(HurtCause.CRUSH)
 	invincible = true
 	inv_timer.start()
 	Audio.play(&"crush")
@@ -1163,12 +1199,77 @@ func set_revive_prompt(on: bool) -> void:
 ## race a rival sends it for a stomp on our head, which is why the sender is not
 ## pinned to peer 1: peers in a session are trusted, the same assumption that
 ## lets a client tell the host it moved.
+##
+## On a dedicated server the rival cannot reach us — clients there are not
+## connected to each other — so `to_owner` hands the stomp to the server and
+## the server passes it on, arriving here from peer 1. That makes the server a
+## relay for a message that costs somebody a heart, so it checks before it
+## forwards: see `_believe_rival_stomp`.
 @rpc("any_peer", "call_remote", "reliable")
 func remote_hurt() -> void:
-	if not is_multiplayer_authority():
+	if not session.relay_to_owner(self, &"remote_hurt", [], _believe_rival_stomp):
 		return
 	if multiplayer.get_remote_sender_id() == 1 or session.is_versus():
-		take_damage()
+		take_damage(1, _remote_hurt_cause())
+
+
+## What a `remote_hurt` was, worked out here because the message does not say
+## and the wire is not changed for a report. In a race a sender other than the
+## host is a rival by construction. From the host it is ambiguous — a rival's
+## stomp relayed by a dedicated server (or landed by a host that is racing), or
+## an enemy we landed on wrongly — so a rival standing over our head, inside the
+## box the relay itself trusts, is taken to be the one; otherwise it is the
+## enemy under our feet.
+func _remote_hurt_cause() -> StringName:
+	if session.is_versus():
+		if multiplayer.get_remote_sender_id() != 1:
+			return HurtCause.RIVAL
+		for node: Node in NetSession.avatars_of(self):
+			var rival := node as Node2D
+			if rival == null or rival == self:
+				continue
+			var off := rival.global_position - global_position
+			if absf(off.x) <= STOMP_RELAY_SIDE \
+					and off.y >= -STOMP_RELAY_ABOVE and off.y <= STOMP_RELAY_BELOW:
+				return HurtCause.RIVAL
+	return HurtCause.nearest_enemy(self)
+
+
+## How far the server's picture may have the stomper from the head it came down
+## on, and still pass the stomp on. Both pictures are a few packets old by the
+## time it is asked, and a dash-down covers 30 px a tick, so the attacker may
+## still be well above where it landed — and a little below, after the rebound
+## has already been mirrored. A tripwire for a client claiming hits across the
+## pit, not a referee of close calls: those are the attacker's to decide, like
+## every other contact in a race.
+const STOMP_RELAY_SIDE: float = 160.0
+const STOMP_RELAY_ABOVE: float = 640.0
+const STOMP_RELAY_BELOW: float = 64.0
+
+
+## The server's check on a stomp it is asked to pass on to this avatar's owner.
+## "" to forward it, otherwise why not. The generic part — a client of this
+## room, about another member of it, not too often — is `NetSession.
+## relay_refusal`; this is what only a stomp means: it is a race, the stomper is
+## a climber in this room who is up, the victim is up, and in the server's own
+## picture the one is on top of the other.
+func _believe_rival_stomp(attacker_peer: int) -> String:
+	if not session.is_versus():
+		return "not a race"
+	if is_downed or health <= 0:
+		return "the victim is already down"
+	var attacker: Node2D = null
+	for avatar: Node in NetSession.avatars_of(self):
+		if is_instance_valid(avatar) and int(avatar.get(&"peer_id")) == attacker_peer:
+			attacker = avatar
+	if attacker == null or bool(attacker.get(&"is_downed")):
+		return "peer %d has no climber standing in this room" % attacker_peer
+	var offset := attacker.global_position - global_position
+	if absf(offset.x) > STOMP_RELAY_SIDE or offset.y < -STOMP_RELAY_ABOVE \
+			or offset.y > STOMP_RELAY_BELOW:
+		return "peer %d is nowhere near peer %d's head (%d, %d)" \
+			% [attacker_peer, peer_id, int(offset.x), int(offset.y)]
+	return ""
 
 
 ## Host-resolved stomp rebound for an avatar the host does not own. The sound

@@ -23,6 +23,7 @@ extends Node
 const PATIENCE_SECONDS: float = 20.0
 
 var server_port: int = 25920
+var directory_url: String = ""
 var expect_badge: String = DirectoryProtocol.BADGE_OFFICIAL
 var failures: int = 0
 
@@ -46,6 +47,8 @@ func _begin() -> void:
 	for index in args.size():
 		if args[index] == "--server-port" and index + 1 < args.size():
 			server_port = int(args[index + 1])
+		if args[index] == "--directory-url" and index + 1 < args.size():
+			directory_url = args[index + 1]
 	_run()
 
 
@@ -76,7 +79,49 @@ func _run() -> void:
 	_check(finder.lan_answers() > 0, "a server answered a probe on this network")
 	_check(_rows_for_our_server() == 1,
 		"every answer about it merged into one row, not one per address")
+	await _post_run_reports()
 	_finish()
+
+
+## One good run report and one broken one, over real HTTP. The shell script then
+## reads the directory's file and requires it to hold the good one and nothing
+## else — the answer codes alone would not show what was written down.
+func _post_run_reports() -> void:
+	var report := RunReport.new()
+	report.build = 1
+	report.version = "probe"
+	report.content = "0123456789ab"
+	report.character = "cyn"
+	report.world_seed = "12345"
+	report.outcome = "died"
+	report.cause = "golem"
+	report.level = 2
+	report.level_count = 8
+	report.ascent = 0.2
+	report.max_hearts = 3
+	report.upgrades = PackedStringArray(["air_dash"])
+	report.offered = [PackedStringArray(["air_dash", "cyn_strike"])]
+	report.hurt_by = {"golem": 2}
+	_check(report.check() == "", "the probe's own report is one the game could send")
+	var good := await _post(report.to_bytes().get_string_from_utf8())
+	_check(good == 200, "the directory took a valid run report (answered %d)" % good)
+	var broken := report.to_dict()
+	broken["level"] = 99
+	var bad := await _post(JSON.stringify(broken))
+	_check(bad == 400, "and refused a malformed one (answered %d)" % bad)
+
+
+func _post(body: String) -> int:
+	var request := HTTPRequest.new()
+	add_child(request)
+	var url := DirectoryDef.url_for(directory_url, RunTelemetry.PATH)
+	if request.request(url, ["Content-Type: application/json"], HTTPClient.METHOD_POST,
+			body) != OK:
+		request.queue_free()
+		return -1
+	var result: Array = await request.request_completed
+	request.queue_free()
+	return int(result[1])
 
 
 ## Wait for a row for our server carrying a badge. Polled rather than awaited on

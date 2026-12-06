@@ -26,7 +26,17 @@ var registration_open: bool = false
 var token_required: bool = false
 
 var state: int = State.IDLE
+## What the status line says, already in the reader's language.
 var message: String = ""
+## Why the last connection was refused, as a NetText code this build knows —
+## `&""` while nothing has been refused, or when the server sent a code this
+## build has never heard of. A protocol or content mismatch is exactly
+## `&"protocol_mismatch"` / `&"content_mismatch"`, and the updater branches on
+## that rather than on a sentence. Set before `state_changed` fires.
+var deny_code: StringName = &""
+## The checked arguments that went with `deny_code`. For a protocol mismatch,
+## `client_older` says whether updating THIS game would fix it.
+var deny_args: Dictionary = {}
 
 var _intent: StringName = NetProtocol.INTENT_GUEST
 var _name: String = ""
@@ -66,12 +76,12 @@ func connect_to(address: String, port: int, intent: StringName, player_name: Str
 	# which is the whole of "connecting a domain" from this side.
 	var err := peer.create_client(address, port)
 	if err != OK:
-		_fail("COULD NOT REACH %s:%d" % [address, port])
+		_fail(NetText.local(&"link_unreachable", {"address": address, "port": port}))
 		return err
 	NetProtocol.apply_transport(peer)
 	multiplayer.multiplayer_peer = peer
 	Net.session.active = true
-	_set_state(State.DIALLING, "CONTACTING %s…" % address)
+	_set_state(State.DIALLING, NetText.local(&"link_contacting", {"address": address}))
 	return OK
 
 
@@ -83,6 +93,8 @@ func cancel() -> void:
 func _reset_facts() -> void:
 	server_name = ""
 	motd = ""
+	deny_code = &""
+	deny_args = {}
 	_nonce = PackedByteArray()
 	_derived = PackedByteArray()
 	_after_derive = &""
@@ -93,9 +105,9 @@ func _reset_facts() -> void:
 func _on_auth_message(_peer_id: int, data: PackedByteArray) -> void:
 	var packet := NetProtocol.decode(data)
 	if packet.is_empty():
-		_fail("THAT IS NOT A %s SERVER" % String(NetProtocol.GAME_ID).to_upper())
+		_refuse(NetText.make(&"wrong_game"))
 		return
-	match StringName(packet.get("t", "")):
+	match StringName(str(packet.get("t", ""))):
 		NetProtocol.MSG_HELLO:
 			_on_hello(packet)
 		NetProtocol.MSG_CHALLENGE:
@@ -103,9 +115,14 @@ func _on_auth_message(_peer_id: int, data: PackedByteArray) -> void:
 		NetProtocol.MSG_WELCOME:
 			_on_welcome(packet)
 		NetProtocol.MSG_DENY:
-			_fail(str(packet.get("reason", "REFUSED")))
+			# `reason` is the server's English. It is only the fallback: the code
+			# is what gets worded, in this machine's language.
+			var reason: Variant = packet.get("reason", "")
+			_refuse({"code": packet.get("code"), "args": packet.get("args", {}),
+				"text": reason if typeof(reason) == TYPE_STRING and reason != ""
+					else NetText.local(&"refused")})
 		_:
-			_fail("THE SERVER SAID SOMETHING UNEXPECTED")
+			_fail(NetText.local(&"link_unexpected"))
 
 
 func _on_hello(packet: Dictionary) -> void:
@@ -114,18 +131,18 @@ func _on_hello(packet: Dictionary) -> void:
 	auth_mode = str(packet.get("mode", NetProtocol.AUTH_GUEST))
 	registration_open = bool(packet.get("registration", false))
 	token_required = bool(packet.get("token_required", false))
-	_nonce = packet.get("nonce", PackedByteArray())
+	_nonce = NetProtocol.bytes_of(packet, "nonce")
 
 	# We check the server's build as strictly as it checks ours, and the message
 	# names which side is behind — a player who is told "the server is older"
 	# knows to wait, and one told "your game is older" knows to update.
 	var problem := NetProtocol.incompatibility(int(packet.get("proto", 0)),
-		str(packet.get("content", "")), StringName(packet.get("game", "")), true)
-	if problem != "":
-		_fail(problem)
+		str(packet.get("content", "")), StringName(str(packet.get("game", ""))), true)
+	if not problem.is_empty():
+		_refuse(problem)
 		return
 
-	_set_state(State.HANDSHAKE, "SAYING HELLO TO %s…" % server_name)
+	_set_state(State.HANDSHAKE, NetText.local(&"link_hello", {"server": server_name}))
 	_send({
 		"t": NetProtocol.MSG_IDENT,
 		"proto": NetProtocol.VERSION,
@@ -141,10 +158,10 @@ func _on_challenge(packet: Dictionary) -> void:
 	var salt := NetProtocol.bytes_of(packet, "salt")
 	var iterations := int(packet.get("iterations", NetCrypto.DEFAULT_ITERATIONS))
 	if packet.has("nonce"):
-		_nonce = packet.get("nonce")
+		_nonce = NetProtocol.bytes_of(packet, "nonce")
 	_after_derive = NetProtocol.INTENT_REGISTER if _intent == NetProtocol.INTENT_REGISTER \
 			else NetProtocol.INTENT_LOGIN
-	_set_state(State.DERIVING, "CHECKING YOUR PASSWORD…")
+	_set_state(State.DERIVING, NetText.local(&"link_checking_password"))
 	_start_derivation(salt, iterations)
 
 
@@ -169,7 +186,7 @@ func _process(_delta: float) -> void:
 
 func _send_proof() -> void:
 	if _derived.is_empty():
-		_fail("COULD NOT PREPARE YOUR PASSWORD")
+		_fail(NetText.local(&"link_password_failed"))
 		return
 	if _after_derive == NetProtocol.INTENT_REGISTER:
 		# The one thing that has to cross: the server needs something to check
@@ -180,7 +197,7 @@ func _send_proof() -> void:
 	# Kept no longer than it takes to use it.
 	_password = ""
 	_derived = PackedByteArray()
-	_set_state(State.HANDSHAKE, "WAITING FOR THE SERVER…")
+	_set_state(State.HANDSHAKE, NetText.local(&"link_waiting"))
 
 
 func _on_welcome(packet: Dictionary) -> void:
@@ -189,16 +206,27 @@ func _on_welcome(packet: Dictionary) -> void:
 	_password = ""
 	(multiplayer as SceneMultiplayer).complete_auth(1)
 	Game.local_peer_id = multiplayer.get_unique_id()
-	_set_state(State.CONNECTED, "CONNECTED TO %s" % server_name)
+	_set_state(State.CONNECTED, NetText.local(&"link_connected", {"server": server_name}))
 
 
 func _on_auth_failed(_peer_id: int) -> void:
 	if state != State.REFUSED:
-		_fail("THE SERVER DID NOT ANSWER IN TIME")
+		_fail(NetText.local(&"link_timeout"))
 
 
 func _send(packet: Dictionary) -> void:
 	(multiplayer as SceneMultiplayer).send_auth(1, NetProtocol.encode(packet))
+
+
+## Refused for a reason that has a code — the server's, or our own check of the
+## server's build. The code is recorded before the state changes, so anything
+## listening to `state_changed` can already read it.
+func _refuse(refusal: Dictionary) -> void:
+	deny_code = NetText.code_of(refusal)
+	var args: Variant = NetText.checked_args(deny_code, refusal.get("args", {})) \
+			if deny_code != &"" else null
+	deny_args = args if args != null else {}
+	_fail(NetText.words(refusal))
 
 
 func _fail(reason: String) -> void:

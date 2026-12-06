@@ -34,6 +34,11 @@ var _camera: Camera2D = null
 var _position: Vector2 = Vector2.ZERO
 var _zoom: float = ZOOM_MAX
 var _zoom_wanted: float = ZOOM_MAX
+## Which way the left stick was last leaning, -1 / 0 / 1. A stick sends a stream
+## of motion events while it is held, and every one past the dead zone reads as
+## "pressed" — so the stick switches climber when it starts leaning a new way,
+## not on every event, or holding it right would spin through the whole roster.
+var _stick_lean: int = 0
 
 
 ## Take the camera. `at` is where the view starts — the body you just left, or
@@ -86,14 +91,23 @@ func step(delta: float) -> void:
 	_camera.zoom = Vector2(_zoom, _zoom)
 
 
-## The line along the bottom of a spectator's screen.
+## The line along the bottom of a spectator's screen, in the current language:
+## it is asked for every frame, so a change of language shows on the next one.
+## The keys in it are read off the InputMap the same way, so picking up a pad
+## turns "TAB" into the pad's button on the next frame too.
 func status_text() -> String:
+	var toggle := KeyNames.first(&"spectate_toggle")
+	var zoom := "%s/%s" % [KeyNames.first(&"spectate_zoom_out"),
+		KeyNames.first(&"spectate_zoom_in")]
 	if free_cam:
-		return "FREE CAM   ·   WASD move   ·   TAB follow a character   ·   Q/E wheel zoom"
+		var move := KeyNames.together([&"move_up", &"move_left", &"move_down", &"move_right"])
+		return tr("FREE CAM   ·   %s move   ·   %s follow a character   ·   %s zoom") \
+			% [move, toggle, zoom]
 	if is_instance_valid(target):
-		return "WATCHING PLAYER %d   ·   A/D switch   ·   TAB free cam   ·   Q/E wheel zoom" \
-			% int(target.get("peer_id"))
-	return "NOBODY LEFT TO WATCH   ·   TAB free cam   ·   Q/E wheel zoom"
+		var switch := "%s/%s" % [KeyNames.first(&"move_left"), KeyNames.first(&"move_right")]
+		return tr("WATCHING PLAYER %d   ·   %s switch   ·   %s free cam   ·   %s zoom") \
+			% [int(target.get("peer_id")), switch, toggle, zoom]
+	return tr("NOBODY LEFT TO WATCH   ·   %s free cam   ·   %s zoom") % [toggle, zoom]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -107,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_zoom_wanted = minf(_zoom_wanted + ZOOM_STEP, ZOOM_MAX)
 	elif event.is_action_pressed(&"spectate_zoom_out"):
 		_zoom_wanted = maxf(_zoom_wanted - ZOOM_STEP, ZOOM_MIN)
+	elif not free_cam and event is InputEventJoypadMotion:
+		if not _lean(event):
+			return
 	elif not free_cam and event.is_action_pressed(&"move_right"):
 		_cycle(1)
 	elif not free_cam and event.is_action_pressed(&"move_left"):
@@ -114,6 +131,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+## A stick motion event, in follow mode. Switches climber only on the event that
+## starts a lean in a new direction. False if the event is not the stick that
+## switches at all, so it is left for somebody else.
+func _lean(event: InputEvent) -> bool:
+	if not (event.is_action(&"move_right") or event.is_action(&"move_left")):
+		return false
+	var lean := 0
+	if event.is_action_pressed(&"move_right"):
+		lean = 1
+	elif event.is_action_pressed(&"move_left"):
+		lean = -1
+	if lean != 0 and lean != _stick_lean:
+		_cycle(lean)
+	_stick_lean = lean
+	return true
 
 
 ## Everyone still climbing, in peer order, so "next" means the same thing on

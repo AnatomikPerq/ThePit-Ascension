@@ -321,22 +321,22 @@ func _announce() -> void:
 
 # ── Connections ─────────────────────────────────────────────────────────────
 ## Everything checked before a stranger is allowed to start the handshake.
-## Returns "" to let them in, or the reason not to.
-func gatekeeper_refusal(peer_id: int, address: String) -> String:
+## Returns an empty dictionary to let them in, or the NetText reason not to.
+func gatekeeper_refusal(peer_id: int, address: String) -> Dictionary:
 	if not _join_limit.allow("global"):
-		return "THE SERVER IS BUSY — TRY AGAIN IN A MOMENT"
+		return NetText.make(&"server_busy")
 	var per_ip := settings.get_int("network/max_peers_per_ip")
 	if per_ip > 0 and _count_from(address) >= per_ip:
 		logger.warn("net", "%s already has %d connections" % [address, per_ip])
-		return "TOO MANY CONNECTIONS FROM YOUR ADDRESS"
+		return NetText.make(&"too_many_connections")
 	var ban := bans.check("", address)
 	if not ban.is_empty():
 		return BanList.notice(ban, settings.get_text("server/contact"))
 	if peers.size() >= settings.get_int("network/max_players"):
-		return "THE SERVER IS FULL"
+		return NetText.make(&"server_full")
 	if peer_id == 0:
-		return "BAD CONNECTION"
-	return ""
+		return NetText.make(&"bad_connection")
+	return {}
 
 
 func _count_from(address: String) -> int:
@@ -418,9 +418,11 @@ func hub() -> Node:
 	return Hub
 
 
-func hub_notice(peer_id: int, text: String) -> void:
-	if peers.has(peer_id):
-		Hub.rpc_id(peer_id, &"server_notice", text)
+## Tell one player something. `message` is a NetText message, never a sentence:
+## the player's own game words it, in the language they read.
+func hub_notice(peer_id: int, message: Dictionary) -> void:
+	if peers.has(peer_id) and not message.is_empty():
+		Hub.rpc_id(peer_id, &"server_notice", message)
 
 
 func broadcast_rooms() -> void:
@@ -436,7 +438,7 @@ func may_speak(peer_id: int) -> bool:
 	if _message_limit.allow(str(peer_id)):
 		return true
 	if settings.get_bool("protection/kick_on_flood"):
-		kick(peer_id, "sending far too much, far too fast")
+		kick(peer_id, NetText.make(&"kicked_flood", {}, "sending far too much, far too fast"))
 	return false
 
 
@@ -448,11 +450,12 @@ func disconnect_peer_soon(peer_id: int, seconds: float = 0.35) -> void:
 	_closing[peer_id] = seconds
 
 
-func kick(peer_id: int, reason: String) -> bool:
+## `reason` is a NetText message; its English is what the log says.
+func kick(peer_id: int, reason: Dictionary) -> bool:
 	var peer: ServerPeer = peers.get(peer_id)
 	if peer == null:
 		return false
-	logger.info("mod", "kicked %s — %s" % [peer.name_text(), reason])
+	logger.info("mod", "kicked %s — %s" % [peer.name_text(), NetText.english(reason)])
 	Hub.rpc_id(peer_id, &"server_kicked", reason)
 	peer.closing = true
 	rooms.drop(peer_id)
@@ -626,7 +629,8 @@ func shutdown(reason: String) -> void:
 	running = false
 	logger.info("server", "shutting down: %s" % reason)
 	for peer_id in peers.keys():
-		Hub.rpc_id(peer_id, &"server_kicked", "SERVER SHUTTING DOWN — %s" % reason)
+		Hub.rpc_id(peer_id, &"server_kicked",
+			NetText.make(&"server_shutdown", {"reason": reason}))
 	for room_id in rooms.rooms.keys():
 		rooms.close(room_id, "server shutting down")
 	accounts.save()

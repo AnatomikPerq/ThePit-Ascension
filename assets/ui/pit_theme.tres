@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=100 format=3 uid="uid://dc08jwnr6qhx6"]
+[gd_resource type="Theme" load_steps=101 format=3 uid="uid://dc08jwnr6qhx6"]
 
 [ext_resource type="FontFile" path="res://assets/ui/fonts/pit_pixel.fnt" id="font_regular"]
 [ext_resource type="FontFile" path="res://assets/ui/fonts/pit_pixel_bold.fnt" id="font_bold"]
@@ -427,6 +427,18 @@ texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
 
+[sub_resource type="StyleBoxTexture" id="slider_fill_focus"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+texture = ExtResource("kit_slider_fill")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+modulate_color = Color(1.35, 1.25, 0.9, 1)
+
 [sub_resource type="StyleBoxTexture" id="progress_bg"]
 content_margin_left = 6.0
 content_margin_top = 6.0
@@ -586,6 +598,8 @@ CheckButton/styles/pressed = SubResource("check_pad")
 CheckButton/styles/pressed_mirrored = SubResource("check_pad")
 Danger/base_type = &"Label"
 Danger/colors/font_color = Color(0.949, 0.314, 0.247, 1)
+FocusTitle/base_type = &"Label"
+FocusTitle/colors/font_color = Color(1, 0.941, 0.659, 1)
 HScrollBar/styles/grabber = SubResource("scroll_grabber")
 HScrollBar/styles/grabber_highlight = SubResource("scroll_grabber_hover")
 HScrollBar/styles/grabber_pressed = SubResource("scroll_grabber_pressed")
@@ -598,7 +612,7 @@ HSlider/icons/grabber = ExtResource("kit_slider_grabber")
 HSlider/icons/grabber_disabled = ExtResource("kit_slider_grabber_disabled")
 HSlider/icons/grabber_highlight = ExtResource("kit_slider_grabber_hover")
 HSlider/styles/grabber_area = SubResource("slider_fill")
-HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("slider_fill_focus")
 HSlider/styles/slider = SubResource("slider_track")
 HazardFrame/base_type = &"Panel"
 HazardFrame/styles/panel = SubResource("panel_hazard")
@@ -856,5 +870,5 @@ VSlider/icons/grabber = ExtResource("kit_slider_grabber")
 VSlider/icons/grabber_disabled = ExtResource("kit_slider_grabber_disabled")
 VSlider/icons/grabber_highlight = ExtResource("kit_slider_grabber_hover")
 VSlider/styles/grabber_area = SubResource("slider_fill")
-VSlider/styles/grabber_area_highlight = SubResource("slider_fill")
+VSlider/styles/grabber_area_highlight = SubResource("slider_fill_focus")
 VSlider/styles/slider = SubResource("slider_track")

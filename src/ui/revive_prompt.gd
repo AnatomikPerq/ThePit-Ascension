@@ -16,12 +16,16 @@ extends Node2D
 const APPEAR_TIME: float = 0.22
 
 @onready var anim: AnimationPlayer = $AnimationPlayer
+## The cap on the sign. Read off the InputMap rather than authored, so it says
+## "E" at the keyboard and the pad's button on a pad.
+@onready var letter: Label = $Pivot/Body/Key/Letter
 
 var _shown: bool = false
 
 
 func _ready() -> void:
 	visible = false
+	DeviceTracker.watch(_on_device_changed)
 
 
 ## Called by Player.set_revive_prompt. Idempotent: World asks every frame.
@@ -30,7 +34,18 @@ func show_sign(on: bool) -> void:
 		return
 	_shown = on
 	if on:
+		_show_key()
 		visible = true
 		anim.play(&"appear")
 	else:
 		anim.play(&"vanish")
+
+
+func _show_key() -> void:
+	var key := KeyNames.hint(&"revive")
+	if key != "":
+		letter.text = key
+
+
+func _on_device_changed(_pad: bool) -> void:
+	_show_key()

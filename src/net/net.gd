@@ -110,8 +110,12 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
-	multiplayer.connection_failed.connect(func() -> void: close_session("CONNECTION FAILED"))
-	multiplayer.server_disconnected.connect(func() -> void: close_session("HOST LEFT"))
+	# Worded here, in this machine's language: `session_closed` carries what a
+	# player reads, and nothing about it crossed the wire.
+	multiplayer.connection_failed.connect(func() -> void:
+		close_session(NetText.local(&"connection_failed")))
+	multiplayer.server_disconnected.connect(func() -> void:
+		close_session(NetText.local(&"host_left")))
 
 
 func host(port: int = DEFAULT_PORT) -> Error:

@@ -11,4 +11,4 @@ title = "AIR DASH"
 subtitle = "A burst sideways, once per jump"
 effect = 5
 icon = ExtResource("2_icon")
-key_hint = "SHIFT"
+action = &"air_dash"

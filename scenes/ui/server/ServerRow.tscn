@@ -67,6 +67,7 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="NameLabel" type="Label" parent="Row/Text/TitleRow"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "A PIT SERVER"
@@ -111,6 +112,7 @@ text = "VERIFIED"
 label_settings = SubResource("LabelSettings_badge_dark")
 
 [node name="DetailLabel" type="Label" parent="Row/Text"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Hint"
 text = "127.0.0.1:24565"
@@ -118,6 +120,7 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="Players" type="Label" parent="Row"]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 size_flags_vertical = 4

@@ -30,15 +30,16 @@ func _ready() -> void:
 
 
 # ── Opening and closing ─────────────────────────────────────────────────────
-## Returns the room, or null with the reason written into `problem`.
+## Returns the room, or null with the reason — a NetText message — written into
+## `problem`.
 func open(room_name: String, mode: int, owner_id: String, seats: int,
 		password: String, problem: Array) -> Room:
 	if rooms.size() >= server.settings.get_int("rooms/max_rooms"):
-		problem.append("the server is full of rooms (%d)" % rooms.size())
+		problem.append(NetText.make(&"too_many_rooms", {"count": rooms.size()}))
 		return null
 	var clean := sanitise_name(room_name)
 	if clean == "":
-		problem.append("a room needs a name")
+		problem.append(NetText.make(&"room_needs_name"))
 		return null
 	var ceiling := server.settings.get_int("rooms/max_players_ceiling")
 	var room := Room.make(_next_id, clean)
@@ -49,6 +50,13 @@ func open(room_name: String, mode: int, owner_id: String, seats: int,
 	if server.settings.get_bool("rooms/allow_passwords"):
 		room.set_password(password)
 	rooms[room.id] = room
+	# A message this server declined to pass on — a rival's stomp from across
+	# the pit, or too many of them. It is written down and nothing more: the
+	# check is a tripwire, and what an operator does about a pattern is theirs.
+	room.session.relay_refused.connect(
+		func(sender: int, method: StringName, why: String) -> void:
+			server.logger.debug("relay", "#%d: %s from peer %d not passed on — %s" % [
+				room.id, method, sender, why]))
 	server.logger.info("room", "opened #%d '%s' (%s, %d seats) by %s" % [
 		room.id, room.name, Room.mode_name(room.mode), room.max_players,
 		owner_id if owner_id != "" else "the server"])
@@ -61,7 +69,7 @@ func close(room_id: int, reason: String) -> bool:
 	if room == null:
 		return false
 	for peer_id in room.members.duplicate():
-		leave(peer_id, "the room was closed: %s" % reason)
+		leave(peer_id, NetText.make(&"room_closed", {"reason": reason}))
 	_tear_down_world(room)
 	rooms.erase(room_id)
 	server.logger.info("room", "closed #%d '%s' — %s" % [room_id, room.name, reason])
@@ -105,16 +113,19 @@ func listing() -> Array:
 
 
 # ── Coming and going ────────────────────────────────────────────────────────
-## Put a peer in a room. Returns "" or the reason it did not happen.
-func join(peer_id: int, room_id: int, password: String, character: StringName) -> String:
+## Put a peer in a room. Returns an empty dictionary, or the reason it did not
+## happen as a NetText message — every refusal in this file is one, because the
+## same reason goes to a player (who reads it in their language) and to the
+## console (which prints its English).
+func join(peer_id: int, room_id: int, password: String, character: StringName) -> Dictionary:
 	var peer := server.peers.get(peer_id) as ServerPeer
 	var room: Room = rooms.get(room_id)
 	var refusal := _may_join(peer, room, password, character)
-	if refusal != "":
+	if not refusal.is_empty():
 		return refusal
 
 	if peer.room_id != 0:
-		leave(peer_id, "")
+		leave(peer_id)
 	room.add_member(peer_id, character)
 	peer.room_id = room_id
 	peer.stage = ServerPeer.Stage.IN_ROOM
@@ -122,40 +133,41 @@ func join(peer_id: int, room_id: int, password: String, character: StringName) -
 	server.logger.info("room", "%s joined #%d '%s'" % [peer.name_text(), room.id, room.name])
 	_announce(room)
 	rooms_changed.emit()
-	return ""
+	return {}
 
 
 ## Every reason a join can be refused, in one place, so that `join` itself reads
 ## as what it does rather than as a wall of guards.
 func _may_join(peer: ServerPeer, room: Room, password: String,
-		character: StringName) -> String:
+		character: StringName) -> Dictionary:
 	if peer == null or not peer.authenticated():
-		return "not connected"
+		return NetText.make(&"not_connected")
 	if room == null:
-		return "no such room"
+		return NetText.make(&"no_such_room")
 	if peer.room_id == room.id:
-		return "you are already in that room"
+		return NetText.make(&"already_in_room")
 	if peer.may(Permissions.ROOM_JOIN_LOCKED):
-		return "" # staff pass a password and a full room alike
+		return {} # staff pass a password and a full room alike
 	return _door_refusal(room, password, character == CharacterRoster.SPECTATOR)
 
 
 ## The three things that stop an ordinary player at a room's door.
-func _door_refusal(room: Room, password: String, watching: bool) -> String:
+func _door_refusal(room: Room, password: String, watching: bool) -> Dictionary:
 	if not room.password_matches(password):
-		return "wrong password"
+		return NetText.make(&"wrong_room_password")
 	# A run already going is joinable only to watch. There is no join-in-progress
 	# for a climber — every machine built its avatars from the roster before the
 	# first frame, and adding one afterwards is a different feature.
 	if room.state == Room.State.RUNNING and not watching:
-		return "that run has already started — join as a spectator"
+		return NetText.make(&"run_started")
 	if not room.has_room_for(
 			watching, server.settings.get_bool("rooms/spectators_count_to_limit")):
-		return "that room is full"
-	return ""
+		return NetText.make(&"room_full")
+	return {}
 
 
-func leave(peer_id: int, notice: String) -> void:
+## `notice` is a NetText message for the peer leaving, or empty to say nothing.
+func leave(peer_id: int, notice: Dictionary = {}) -> void:
 	var peer := server.peers.get(peer_id) as ServerPeer
 	if peer == null or peer.room_id == 0:
 		return
@@ -170,7 +182,7 @@ func leave(peer_id: int, notice: String) -> void:
 		# the roster the enemies chase.
 		room.world.prune_disconnected()
 		_scope_room(room)
-	if notice != "":
+	if not notice.is_empty():
 		server.hub_notice(peer_id, notice)
 	server.logger.info("room", "%s left #%d" % [peer.name_text(), room.id])
 	_announce(room)
@@ -179,53 +191,53 @@ func leave(peer_id: int, notice: String) -> void:
 
 ## A peer disappeared entirely. Same as leaving, minus telling it anything.
 func drop(peer_id: int) -> void:
-	leave(peer_id, "")
+	leave(peer_id)
 
 
-func set_character(peer_id: int, character: StringName) -> String:
+func set_character(peer_id: int, character: StringName) -> Dictionary:
 	var room := room_of(peer_id)
 	if room == null:
-		return "you are not in a room"
+		return NetText.make(&"not_in_a_room")
 	if room.state == Room.State.RUNNING:
-		return "not while the run is going"
+		return NetText.make(&"run_in_progress")
 	room.choices[peer_id] = character
 	_announce(room)
-	return ""
+	return {}
 
 
 # ── Running ─────────────────────────────────────────────────────────────────
 ## Start the climb. `by_peer` is 0 for the console and for an automatic restart.
-func start(room_id: int, by_peer: int) -> String:
+func start(room_id: int, by_peer: int) -> Dictionary:
 	var room: Room = rooms.get(room_id)
 	if room == null:
-		return "no such room"
+		return NetText.make(&"no_such_room")
 	if room.state == Room.State.RUNNING:
-		return "that run is already going"
+		return NetText.make(&"run_already_going")
 	if room.climbers().is_empty():
-		return "nobody in that room is playing — everyone chose to watch"
+		return NetText.make(&"nobody_climbing")
 	var refusal := _may_control(room, by_peer, "rooms/who_may_start")
-	if refusal != "":
+	if not refusal.is_empty():
 		return refusal
 
 	var seed_value := 0
 	while seed_value == 0:
 		seed_value = randi()
 	_begin(room, seed_value)
-	return ""
+	return {}
 
 
-func restart(room_id: int, by_peer: int) -> String:
+func restart(room_id: int, by_peer: int) -> Dictionary:
 	var room: Room = rooms.get(room_id)
 	if room == null:
-		return "no such room"
+		return NetText.make(&"no_such_room")
 	var refusal := _may_control(room, by_peer, "rooms/who_may_restart")
-	if refusal != "":
+	if not refusal.is_empty():
 		return refusal
 	var seed_value := 0
 	while seed_value == 0:
 		seed_value = randi()
 	_begin(room, seed_value)
-	return ""
+	return {}
 
 
 ## An operator hands every climber in a running room an oil canister. Dropped a
@@ -316,22 +328,22 @@ func _tear_down_world(room: Room) -> void:
 	room.world = null
 
 
-func _may_control(room: Room, by_peer: int, setting_key: String) -> String:
+func _may_control(room: Room, by_peer: int, setting_key: String) -> Dictionary:
 	if by_peer == 0:
-		return "" # the console and an automatic restart answer to nobody
+		return {} # the console and an automatic restart answer to nobody
 	var peer := server.peers.get(by_peer) as ServerPeer
 	if peer == null or peer.room_id != room.id:
-		return "you are not in that room"
+		return NetText.make(&"not_in_that_room")
 	if peer.may(Permissions.ROOM_CONFIGURE_ANY):
-		return ""
+		return {}
 	var rule := server.settings.get_text(setting_key)
 	if rule == "anyone":
-		return ""
+		return {}
 	var owns := peer.account != null and peer.account.id == room.owner_id
 	if rule == "owner" and owns:
-		return ""
-	return "only staff may do that here" if rule == "staff" \
-			else "only whoever opened the room may do that"
+		return {}
+	return NetText.make(&"staff_only") if rule == "staff" \
+			else NetText.make(&"owner_only")
 
 
 # ── Keeping the tree tidy ───────────────────────────────────────────────────

@@ -16,10 +16,16 @@
 [ext_resource type="Resource" path="res://data/worlds/structures/stair.tres" id="14_stair"]
 [ext_resource type="Resource" path="res://data/worlds/structures/stones.tres" id="15_stones"]
 [ext_resource type="Script" path="res://src/defs/structure_def.gd" id="16_structure"]
+[ext_resource type="Resource" path="res://data/worlds/structures/hourglass.tres" id="17_hourglass"]
+[ext_resource type="Resource" path="res://data/worlds/structures/switchback.tres" id="18_switchback"]
+[ext_resource type="Resource" path="res://data/worlds/structures/eaves.tres" id="19_eaves"]
+[ext_resource type="Resource" path="res://data/worlds/structures/ladders.tres" id="20_ladders"]
+[ext_resource type="Resource" path="res://data/worlds/structures/chasm.tres" id="21_chasm"]
+[ext_resource type="Resource" path="res://data/worlds/structures/gallery.tres" id="22_gallery"]
 
 [resource]
 resource_name = "pit"
 script = ExtResource("1_script")
 theme = ExtResource("3_theme")
 spawn_table = Array[ExtResource("2_entry")]([ExtResource("4_golem"), ExtResource("5_slime"), ExtResource("6_pursuer"), ExtResource("7_bat"), ExtResource("8_spitter"), ExtResource("9_bomb")])
-structures = Array[ExtResource("16_structure")]([ExtResource("10_diamond"), ExtResource("11_bridge"), ExtResource("12_lattice"), ExtResource("13_chimney"), ExtResource("14_stair"), ExtResource("15_stones")])
+structures = Array[ExtResource("16_structure")]([ExtResource("10_diamond"), ExtResource("11_bridge"), ExtResource("12_lattice"), ExtResource("13_chimney"), ExtResource("14_stair"), ExtResource("15_stones"), ExtResource("17_hourglass"), ExtResource("18_switchback"), ExtResource("19_eaves"), ExtResource("20_ladders"), ExtResource("21_chasm"), ExtResource("22_gallery")])

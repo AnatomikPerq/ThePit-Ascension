@@ -218,10 +218,12 @@ class Record:
 
 
 	## The book as three short lines, for somewhere with room: the main menu.
+	## Translated here, at the moment it is formatted, because once the numbers
+	## are in the string no label can look it up any more.
 	func summary() -> String:
 		if runs <= 0:
-			return "NO RUNS YET"
-		return "BEST SCORE %d\nHIGHEST %d%% OF THE CLIMB\n%d RUNS  —  %d WON" % [
+			return tr("NO RUNS YET")
+		return tr("BEST SCORE %d\nHIGHEST %d%% OF THE CLIMB\n%d RUNS  —  %d WON") % [
 			best_score, roundi(best_ascent * 100.0), runs, wins]
 
 
@@ -230,5 +232,5 @@ class Record:
 	func line() -> String:
 		if runs <= 0:
 			return ""
-		return "BEST %d  ·  %d%%  ·  %d WON" % [
+		return tr("BEST %d  ·  %d%%  ·  %d WON") % [
 			best_score, roundi(best_ascent * 100.0), wins]

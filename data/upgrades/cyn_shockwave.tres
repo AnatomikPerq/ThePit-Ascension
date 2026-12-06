@@ -11,4 +11,4 @@ title = "SHOCKWAVE BLAST"
 subtitle = "A ring that grows around you"
 effect = 2
 icon = ExtResource("2_icon")
-key_hint = "C"
+action = &"shockwave"

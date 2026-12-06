@@ -41,17 +41,19 @@ func _configure() -> void:
 ## told, and nobody else learns that they tried.
 func say(peer: ServerPeer, raw: String) -> void:
 	if not server.settings.get_bool("moderation/chat"):
-		server.hub_notice(peer.peer_id, "CHAT IS OFF ON THIS SERVER")
+		server.hub_notice(peer.peer_id, NetText.make(&"chat_off"))
 		return
-	var refusal := _refusal_for(peer, raw)
-	if refusal != "":
+	if raw.strip_edges() == "":
+		return # nothing to say, and nothing worth telling the sender about it
+	var refusal := _refusal_for(peer)
+	if not refusal.is_empty():
 		server.hub_notice(peer.peer_id, refusal)
 		return
 
 	var text := _trim(raw)
 	var filtered := _filter(peer, text)
 	if filtered.is_empty():
-		server.hub_notice(peer.peer_id, "THAT MESSAGE WAS NOT SENT")
+		server.hub_notice(peer.peer_id, NetText.make(&"message_not_sent"))
 		return
 
 	var entry := _entry(SCOPE_ROOM, peer.name_text(), filtered["text"], peer.account.role)
@@ -63,18 +65,16 @@ func say(peer: ServerPeer, raw: String) -> void:
 		server.moderation.auto_warn(peer, "language", "the chat filter")
 
 
-func _refusal_for(peer: ServerPeer, raw: String) -> String:
+func _refusal_for(peer: ServerPeer) -> Dictionary:
 	if peer.account == null or not peer.may(Permissions.CHAT_SEND):
-		return "YOU MAY NOT SPEAK HERE"
+		return NetText.make(&"may_not_speak")
 	if peer.account.is_muted():
-		return "YOU ARE MUTED"
+		return NetText.make(&"you_are_muted")
 	if peer.room_id == 0:
-		return "JOIN A ROOM FIRST"
-	if raw.strip_edges() == "":
-		return " "
+		return NetText.make(&"join_a_room_first")
 	if not peer.may(Permissions.CHAT_BYPASS_FILTER) and not _limit.allow(peer.account.id):
-		return "SLOW DOWN"
-	return ""
+		return NetText.make(&"slow_down")
+	return {}
 
 
 ## Cut to length, and strip the control characters that would otherwise let one
@@ -152,8 +152,15 @@ func announce(from: String, text: String) -> void:
 
 ## The server speaking for itself: somebody was kicked, a run is about to start.
 ## Deliberately a different scope so a client can style it as not being a person.
-func system(room_id: int, text: String) -> void:
-	var entry := _entry(SCOPE_SYSTEM, "server", text, Permissions.ROLE_OWNER)
+##
+## `message` is a NetText message, and the entry carries its `code` and `args`
+## beside the English `text` — so the line is worded in each reader's language,
+## including when it is replayed later from the room's backlog.
+func system(room_id: int, message: Dictionary) -> void:
+	var entry := _entry(SCOPE_SYSTEM, "server", NetText.english(message),
+		Permissions.ROLE_OWNER)
+	entry["code"] = message.get("code", "")
+	entry["args"] = message.get("args", {})
 	if room_id == 0:
 		for peer_id in server.peers:
 			Hub.rpc_id(peer_id, &"chat_message", entry)

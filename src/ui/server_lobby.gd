@@ -70,6 +70,7 @@ func _ready() -> void:
 		_write("[color=#f5c542]%s[/color]" % Hub.motd)
 	_on_rooms(Hub.room_listing)
 	_on_room(Hub.current_room)
+	UIFocus.give(_home())
 	Hub.ask(&"request_rooms")
 
 
@@ -79,8 +80,11 @@ func _apply_welcome() -> void:
 	# Joined rather than formatted: this screen is also built cold by the UI
 	# screenshot harness, with no server and no account, and a fixed "%s · %s"
 	# leaves a separator with nothing on one side of it.
+	# Both labels have auto-translation off — they show a server's and a player's
+	# names — so the one word of the game's own in them, the role, is worded here.
 	server_label.text = _joined([Hub.server_name, NetProtocol.build_id()])
-	account_label.text = _joined([Hub.account_name.to_upper(), Hub.role.to_upper()])
+	account_label.text = _joined([Hub.account_name.to_upper(),
+		tr(Hub.role.to_upper()) if Hub.role != "" else ""])
 	admin_btn.visible = Hub.may(Permissions.SERVER_ADMIN_PANEL)
 	create_panel.visible = Hub.may_create_rooms
 	chat_input.editable = Hub.chat_enabled
@@ -104,6 +108,8 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or character_select.visible or admin_panel.visible:
 		return
+	if UIFocus.recover(event, $UI, _home()):
+		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if not Hub.current_room.is_empty():
@@ -117,6 +123,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ── The browser ─────────────────────────────────────────────────────────────
 func _on_rooms(listing: Array) -> void:
+	# The listing is pushed whenever any room changes, which is while somebody is
+	# walking down it with a pad. Their place survives the redraw.
+	var memo := UIFocus.remember(room_list)
 	for child in room_list.get_children():
 		child.queue_free()
 	empty_label.visible = listing.is_empty()
@@ -124,6 +133,7 @@ func _on_rooms(listing: Array) -> void:
 		var row := ROOM_ROW.instantiate()
 		room_list.add_child(row)
 		row.show_room(info as Dictionary, _join_room)
+	UIFocus.restore(room_list, memo, _home())
 
 
 func _join_room(room_id: int, locked: bool) -> void:
@@ -147,24 +157,48 @@ func _on_create() -> void:
 		int(create_seats.value), create_password.text, String(_wanted_character())])
 
 
+## Where the keyboard starts on this screen, and where it goes when the half it
+## was on is hidden: in a room, START (or the climber, once it is running); in
+## the browser, the first room, or the name of a new one, or the way out.
+func _home() -> Control:
+	if room_panel.visible:
+		return character_btn if start_btn.disabled else start_btn
+	for row in room_list.get_children():
+		if not row.is_queued_for_deletion() and row.has_node(^"JoinBtn"):
+			return row.get_node(^"JoinBtn")
+	if create_panel.visible:
+		return create_name
+	return $UI/Header/LeaveServerBtn
+
+
+func _focus_home_if_lost() -> void:
+	var held := UIFocus.owner_of(self)
+	if held == null or not held.is_visible_in_tree():
+		UIFocus.give(_home(), $UI)
+
+
 # ── The room ────────────────────────────────────────────────────────────────
 func _on_room(detail: Dictionary) -> void:
 	var inside := not detail.is_empty()
 	browser.visible = not inside
 	room_panel.visible = inside
+	# Walking into a room hides the browser the focus was on, and leaving hides
+	# the room. Deferred, because what the room half offers first depends on the
+	# state filled in below.
+	_focus_home_if_lost.call_deferred()
 	if not inside:
 		return
 	room_title.text = "%s  ·  %s  ·  %s" % [
 		str(detail.get("name", "")).to_upper(),
-		Room.mode_name(int(detail.get("mode", 0))),
-		Room.state_name(int(detail.get("state", 0)))]
+		tr(Room.mode_name(int(detail.get("mode", 0)))),
+		tr(Room.state_name(int(detail.get("state", 0))))]
 	var lines: Array[String] = []
 	for member: Variant in detail.get("members", []):
 		var entry: Dictionary = member
 		var pick := str(entry.get("character", ""))
 		var def := Game.roster.by_id(StringName(pick))
 		lines.append("%s  —  %s" % [str(entry.get("name", "?")).to_upper(),
-			def.display_name.to_upper() if def != null else "SPECTATOR"])
+			tr(def.display_name.to_upper()) if def != null else tr("SPECTATOR")])
 	room_members.text = "\n".join(lines)
 	start_btn.disabled = int(detail.get("state", 0)) == Room.State.RUNNING
 	_refresh_character_buttons()
@@ -196,7 +230,7 @@ func _announce_character() -> void:
 func _refresh_character_buttons() -> void:
 	var watching := spectator_btn.button_pressed
 	spectator_btn.text = "SPECTATOR: ON" if watching else "SPECTATOR: OFF"
-	character_btn.text = "CHARACTER: %s" % Game.character_def().display_name.to_upper()
+	character_btn.text = tr("CHARACTER: %s") % tr(Game.character_def().display_name.to_upper())
 	character_btn.disabled = watching
 
 
@@ -217,7 +251,12 @@ func _on_chat_submitted(text: String) -> void:
 func _on_chat(entry: Dictionary) -> void:
 	var scope := str(entry.get("scope", "room"))
 	var from := str(entry.get("from", "?"))
-	var text := str(entry.get("text", "")).replace("[", "[lb]")
+	var text := str(entry.get("text", ""))
+	# The server's own lines carry a code and are worded here, in this player's
+	# language; what a person typed is shown as they typed it.
+	if scope == ChatService.SCOPE_SYSTEM and entry.has("code"):
+		text = NetText.words(entry)
+	text = text.replace("[", "[lb]")
 	match scope:
 		ChatService.SCOPE_SYSTEM:
 			_write("[color=#8fb7d6]· %s[/color]" % text)

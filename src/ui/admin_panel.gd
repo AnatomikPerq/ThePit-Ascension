@@ -33,6 +33,11 @@ const FEEDS: Array[String] = [
 ## Live for as long as the panel is open. Refreshed on a timer as well as on
 ## demand, because a moderator watching the player list wants it to be true.
 @onready var ticker: Timer = $Ticker
+@onready var frame: Control = $Panel
+
+## Whoever held the keyboard when the panel opened — the ADMIN button, in the
+## server lobby — and gets it back when it closes.
+var _opener: Control
 
 
 func _ready() -> void:
@@ -57,19 +62,29 @@ func _exit_tree() -> void:
 func open() -> void:
 	if not Hub.may(Permissions.SERVER_ADMIN_PANEL):
 		return
+	_opener = UIFocus.owner_of(frame)
 	visible = true
-	title.text = "%s  ·  %s" % [Hub.server_name.to_upper(), Hub.role.to_upper()]
+	title.text = "%s  ·  %s" % [Hub.server_name.to_upper(), tr(Hub.role.to_upper())]
+	# The tab strip first: left and right walk the tabs, down goes into one.
+	UIFocus.confine(frame, true)
+	UIFocus.give(tabs.get_tab_bar(), frame)
 	ticker.start()
 	refresh()
 
 
 func close() -> void:
+	if not visible:
+		return
 	visible = false
 	ticker.stop()
+	UIFocus.confine(frame, false)
+	UIFocus.hand_back(_opener, frame)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or event.is_echo():
+		return
+	if UIFocus.recover(event, frame, tabs.get_tab_bar()):
 		return
 	if event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"admin_panel"):
 		get_viewport().set_input_as_handled()
@@ -91,6 +106,16 @@ func refresh() -> void:
 
 # ── Filling the tabs ────────────────────────────────────────────────────────
 func _on_data(kind: String, data: Dictionary) -> void:
+	# Every tab is redrawn on the ticker. A moderator halfway down the player list
+	# with a pad keeps their row through it.
+	var rows := tabs.get_node_or_null("%s/Scroll/Rows" % kind.to_upper())
+	var memo := UIFocus.remember(rows) if rows != null else []
+	_fill(kind, data)
+	if rows != null:
+		UIFocus.restore(rows, memo, tabs.get_tab_bar())
+
+
+func _fill(kind: String, data: Dictionary) -> void:
 	match kind:
 		"overview":
 			_fill_overview(data)
@@ -115,6 +140,9 @@ func _rows_of(tab_name: String) -> VBoxContainer:
 	return container
 
 
+## Both labels of a row have auto-translation off, because most rows are a
+## player's, a room's or a ban's own name; the game's words in them are passed
+## through tr() by the caller, and the data is not.
 func _row(into: VBoxContainer, left: String, right: String,
 		actions: Array = []) -> Node:
 	var row := ADMIN_ROW.instantiate()
@@ -126,20 +154,20 @@ func _row(into: VBoxContainer, left: String, right: String,
 func _fill_overview(data: Dictionary) -> void:
 	var rows := _rows_of("OVERVIEW")
 	if data.is_empty():
-		_row(rows, "you may not see this", "")
+		_row(rows, tr("you may not see this"), "")
 		return
-	_row(rows, "SERVER", str(data.get("name", "")))
-	_row(rows, "BUILD", str(data.get("build", "")))
-	_row(rows, "STATUS", str(data.get("status", "")))
-	_row(rows, "PLAYERS", "%d / %d" % [data.get("players", 0), data.get("max_players", 0)])
-	_row(rows, "ROOMS", "%d / %d" % [data.get("rooms", 0), data.get("max_rooms", 0)])
-	_row(rows, "ACCOUNTS", str(data.get("accounts", 0)))
-	_row(rows, "BANS", str(data.get("bans", 0)))
-	_row(rows, "AUTHENTICATION", str(data.get("auth", "")))
-	_row(rows, "MOVEMENT GUARD", str(data.get("guard", "")))
+	_row(rows, tr("SERVER"), str(data.get("name", "")))
+	_row(rows, tr("BUILD"), str(data.get("build", "")))
+	_row(rows, tr("STATUS"), str(data.get("status", "")))
+	_row(rows, tr("PLAYERS"), "%d / %d" % [data.get("players", 0), data.get("max_players", 0)])
+	_row(rows, tr("ROOMS"), "%d / %d" % [data.get("rooms", 0), data.get("max_rooms", 0)])
+	_row(rows, tr("ACCOUNTS"), str(data.get("accounts", 0)))
+	_row(rows, tr("BANS"), str(data.get("bans", 0)))
+	_row(rows, tr("AUTHENTICATION"), str(data.get("auth", "")))
+	_row(rows, tr("MOVEMENT GUARD"), str(data.get("guard", "")))
 	var may: Dictionary = data.get("may", {})
 	if bool(may.get("stop", false)):
-		_row(rows, "SHUT DOWN", "everybody is told why first",
+		_row(rows, tr("SHUT DOWN"), tr("everybody is told why first"),
 			[["STOP THE SERVER", func() -> void: _send("stop asked from the panel")]])
 
 
@@ -147,19 +175,21 @@ func _fill_players(data: Dictionary) -> void:
 	var rows := _rows_of("PLAYERS")
 	var list: Array = data.get("players", [])
 	if list.is_empty():
-		_row(rows, "nobody is connected", "")
+		_row(rows, tr("nobody is connected"), "")
 		return
 	for entry: Variant in list:
 		var row: Dictionary = entry
 		var who := str(row.get("name", "?"))
-		var where := "lobby" if int(row.get("room", 0)) == 0 \
-				else "room %d" % int(row.get("room", 0))
-		var detail := "%s · %s%s" % [where, str(row.get("role", "player")),
-			"  MUTED" if bool(row.get("muted", false)) else ""]
+		var where := tr("lobby") if int(row.get("room", 0)) == 0 \
+				else tr("room %d") % int(row.get("room", 0))
+		var detail := "%s · %s%s" % [where, tr(str(row.get("role", "player")).to_upper()),
+			"  " + tr("MUTED") if bool(row.get("muted", false)) else ""]
 		if row.has("address"):
 			detail += "  ·  %s" % row["address"]
 		var made := _row(rows, who, detail, [
-			["KICK", func() -> void: _send('kick "%s" removed by a moderator' % who)],
+			# No reason of the panel's own: one made up here would reach the player
+			# as English nobody typed, while none is worded in their language.
+			["KICK", func() -> void: _send('kick "%s"' % who)],
 			["MUTE", func() -> void: _send('mute "%s"' % who)],
 			["BAN", func() -> void: _send('ban "%s"' % who)],
 		])
@@ -171,17 +201,17 @@ func _fill_rooms(data: Dictionary) -> void:
 	var rows := _rows_of("ROOMS")
 	var list: Array = data.get("rooms", [])
 	if list.is_empty():
-		_row(rows, "no rooms are open", "")
+		_row(rows, tr("no rooms are open"), "")
 		return
 	for entry: Variant in list:
 		var row: Dictionary = entry
 		var id := int(row.get("id", 0))
 		var made := _row(rows, "#%d %s" % [id, str(row.get("name", ""))],
 			"%s · %s · %d/%d%s" % [
-				Room.mode_name(int(row.get("mode", 0))),
-				Room.state_name(int(row.get("state", 0))),
+				tr(Room.mode_name(int(row.get("mode", 0)))),
+				tr(Room.state_name(int(row.get("state", 0)))),
 				int(row.get("players", 0)), int(row.get("max_players", 0)),
-				"  LOCKED" if bool(row.get("locked", false)) else ""],
+				"  " + tr("LOCKED") if bool(row.get("locked", false)) else ""],
 			[
 				["START", func() -> void: _send("room start %d" % id)],
 				["RESTART", func() -> void: _send("room restart %d" % id)],
@@ -206,7 +236,7 @@ func _fill_settings(data: Dictionary) -> void:
 		rows.add_child(made)
 		made.show_setting(row, writable, _apply_setting)
 	if shown == 0:
-		_row(rows, "nothing matches '%s'" % needle, "")
+		_row(rows, tr("nothing matches '%s'") % needle, "")
 
 
 func _apply_setting(key: String, value: String) -> void:
@@ -217,7 +247,7 @@ func _fill_bans(data: Dictionary) -> void:
 	var rows := _rows_of("BANS")
 	var list: Array = data.get("bans", [])
 	if list.is_empty():
-		_row(rows, "nobody is banned", "")
+		_row(rows, tr("nobody is banned"), "")
 		return
 	for entry: Variant in list:
 		var row: Dictionary = entry
@@ -230,14 +260,14 @@ func _fill_accounts(data: Dictionary) -> void:
 	var rows := _rows_of("ACCOUNTS")
 	var list: Array = data.get("accounts", [])
 	if list.is_empty():
-		_row(rows, "no accounts match", "")
+		_row(rows, tr("no accounts match"), "")
 		return
 	for entry: Variant in list:
 		var row: Dictionary = entry
 		var who := str(row.get("name", ""))
-		var made := _row(rows, who, "%s · best %d · %s" % [
-			str(row.get("role", "player")), int(row.get("best_score", 0)),
-			"online" if bool(row.get("online", false)) else "offline"], [
+		var made := _row(rows, who, tr("%s · best %d · %s") % [
+			tr(str(row.get("role", "player")).to_upper()), int(row.get("best_score", 0)),
+			tr("online") if bool(row.get("online", false)) else tr("offline")], [
 				["OP", func() -> void: _send('op "%s"' % who)],
 				["DEOP", func() -> void: _send('deop "%s"' % who)],
 				["INFO", func() -> void: _send('account info "%s"' % who)],

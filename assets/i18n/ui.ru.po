@@ -1,0 +1,542 @@
+# Russian: ui. The msgid is the English text exactly as the game shows it.
+#
+# The offline surfaces: main menu, character select, settings, controls, pause,
+# HUD and its notices, level names, upgrade cards, end screen, revive sign.
+# Key names (SPACE, LMB, ...) are not here: they belong to input.ru.po.
+#
+# GLOSSARY — the same word on every screen. The other translators read this.
+#   run            забег              pit           яма
+#   level          уровень            surface       поверхность
+#   climb (n.)     подъём             climber       персонаж
+#   heart          сердце             heal          лечение
+#   score          очки               best score    рекорд
+#   combo / chain  серия              kill          убийство
+#   upgrade        улучшение          unlocked      открыто
+#   air dash       воздушный рывок    dive (dash down)  пике
+#   double jump    двойной прыжок     strike        удар
+#   shockwave      ударная волна      railgun       рельсотрон
+#   revive         поднять            downed        на земле (not «повержен»:
+#                                     the climbers are female, the player may not be)
+#   session        сетевая игра       host          хост
+#   room           комната            spectate      наблюдение
+#   seed           сид                restart       заново
+#   main menu      главное меню       settings      настройки
+#   Cyn / Tessa / Uzi                 Син / Тесса / Узи
+#   golem, slime, pursuer, bat, spitter
+#                  голем, слизень, преследователь, летучая мышь, плевун
+#
+# REGISTER: upper case where the English is; the player is «ты»; terse.
+# Avoid gendered verbs about the player («ты погиб/погибла»); the one exception
+# is YOU DIED, which quotes the Russian Dark Souls.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# ── Main menu ────────────────────────────────────────────────────────────────
+
+msgid "START"
+msgstr "ИГРАТЬ"
+
+msgid "CHARACTER: %s"
+msgstr "ПЕРСОНАЖ: %s"
+
+msgid "MULTIPLAYER"
+msgstr "СЕТЕВАЯ ИГРА"
+
+msgid "SETTINGS"
+msgstr "НАСТРОЙКИ"
+
+msgid "CONTROLS"
+msgstr "УПРАВЛЕНИЕ"
+
+msgid "QUIT"
+msgstr "ВЫХОД"
+
+msgid "SEED — EMPTY FOR A NEW PIT"
+msgstr "СИД — ПУСТО: НОВАЯ ЯМА"
+
+msgid "BEST SCORE  %d"
+msgstr "РЕКОРД  %d"
+
+msgid "%s — start      %s — quit      %s — music"
+msgstr "%s — играть      %s — выход      %s — музыка"
+
+msgid "You start at depth 16000. The surface does not expect you."
+msgstr "Ты начинаешь на глубине 16000. Поверхность тебя не ждёт."
+
+# ── Climbers and their records ───────────────────────────────────────────────
+
+msgid "CYN"
+msgstr "СИН"
+
+msgid "TESSA"
+msgstr "ТЕССА"
+
+msgid "UZI"
+msgstr "УЗИ"
+
+msgid ""
+"Five hearts and a heavy jump.\n"
+"Everything is earned on the way up."
+msgstr ""
+"Пять сердец и тяжёлый прыжок.\n"
+"Всё остальное — по пути наверх."
+
+msgid ""
+"One heart, a shorter jump than Cyn's —\n"
+"but the second jump is free."
+msgstr ""
+"Одно сердце, прыжок пониже —\n"
+"зато второй прыжок есть сразу."
+
+msgid ""
+"Three hearts and nothing on her fists —\n"
+"until the railgun comes off her back."
+msgstr ""
+"Три сердца и пустые руки —\n"
+"пока рельсотрон не снят со спины."
+
+msgid "NO RUNS YET"
+msgstr "ЗАБЕГОВ ПОКА НЕТ"
+
+msgid ""
+"BEST SCORE %d\n"
+"HIGHEST %d%% OF THE CLIMB\n"
+"%d RUNS  —  %d WON"
+msgstr ""
+"РЕКОРД %d\n"
+"ЛУЧШИЙ ПОДЪЁМ: %d%%\n"
+"ЗАБЕГОВ: %d  —  ПОБЕД: %d"
+
+msgid "BEST %d  ·  %d%%  ·  %d WON"
+msgstr "РЕКОРД %d  ·  %d%%  ·  ПОБЕД: %d"
+
+# ── Character select ─────────────────────────────────────────────────────────
+
+msgid "CHOOSE YOUR CHARACTER"
+msgstr "ВЫБЕРИ ПЕРСОНАЖА"
+
+msgid "CONFIRM  (ENTER)"
+msgstr "ВЫБРАТЬ  (ENTER)"
+
+msgid "A / D or click — pick      ENTER — confirm      ESC — back"
+msgstr "A / D или клик — выбор      ENTER — подтвердить      ESC — назад"
+
+msgid ""
+"HEARTS\n"
+"JUMPS\n"
+"JUMP HEIGHT"
+msgstr ""
+"СЕРДЦА\n"
+"ПРЫЖКИ\n"
+"ВЫСОТА ПРЫЖКА"
+
+msgid "UNLOCKS ON THE WAY UP"
+msgstr "ОТКРОЕТСЯ ПО ПУТИ"
+
+# ── Settings ─────────────────────────────────────────────────────────────────
+
+# Both languages in the Russian title, so that somebody who picked Russian by
+# accident can still find the way back.
+msgid "LANGUAGE"
+msgstr "ЯЗЫК / LANGUAGE"
+
+msgid "AUTO"
+msgstr "АВТО"
+
+msgid "SOUND"
+msgstr "ЗВУК"
+
+msgid "EVERYTHING"
+msgstr "ВСЕ ЗВУКИ"
+
+msgid "EFFECTS"
+msgstr "ЭФФЕКТЫ"
+
+msgid "MUSIC"
+msgstr "МУЗЫКА"
+
+msgid "MENUS"
+msgstr "МЕНЮ"
+
+msgid "MUSIC PLAYING"
+msgstr "МУЗЫКА ВКЛЮЧЕНА"
+
+msgid "PICTURE"
+msgstr "ЭКРАН"
+
+msgid "FULL SCREEN"
+msgstr "ПОЛНЫЙ ЭКРАН"
+
+msgid "SCREEN SHAKE"
+msgstr "ТРЯСКА ЭКРАНА"
+
+msgid "FLASHES"
+msgstr "ВСПЫШКИ"
+
+msgid "SHOW FPS"
+msgstr "ПОКАЗЫВАТЬ FPS"
+
+msgid "RESET TO DEFAULTS"
+msgstr "ПО УМОЛЧАНИЮ"
+
+msgid "BACK"
+msgstr "НАЗАД"
+
+# ── Controls ─────────────────────────────────────────────────────────────────
+
+msgid "MOVE"
+msgstr "ДВИЖЕНИЕ"
+
+msgid "JUMP"
+msgstr "ПРЫЖОК"
+
+msgid "hold for the whole jump, tap for a hop"
+msgstr "держи — полный прыжок, нажми — подскок"
+
+msgid "DIVE"
+msgstr "ПИКЕ"
+
+msgid "in the air — the only way to kill a spitter"
+msgstr "в воздухе — только так можно убить плевуна"
+
+msgid "AIR DASH"
+msgstr "ВОЗДУШНЫЙ РЫВОК"
+
+msgid "once unlocked — a burst sideways, once per jump"
+msgstr "когда откроется — рывок вбок, один за прыжок"
+
+msgid "ATTACK"
+msgstr "АТАКА"
+
+msgid "once unlocked — fist, blade, or the railgun's trigger"
+msgstr "когда откроется — кулак, клинок или спуск рельсотрона"
+
+msgid "SECOND WEAPON"
+msgstr "ВТОРОЕ ОРУЖИЕ"
+
+msgid "once unlocked — Tessa's pistol, Uzi's railgun out and away"
+msgstr "когда откроется — пистолет Тессы; рельсотрон Узи: достать и убрать"
+
+# AIM THE RAILGUN and its note are in input.ru.po, with the row they came with.
+
+msgid "SHOCKWAVE"
+msgstr "УДАРНАЯ ВОЛНА"
+
+msgid "once unlocked — a ring that grows around you"
+msgstr "когда откроется — кольцо, растущее вокруг тебя"
+
+msgid "PICK UP A TEAMMATE"
+msgstr "ПОДНЯТЬ НАПАРНИКА"
+
+msgid "in a session — costs one of your own hearts"
+msgstr "в сетевой игре — стоит одного твоего сердца"
+
+msgid "PAUSE / BACK"
+msgstr "ПАУЗА / НАЗАД"
+
+msgid "RESTART"
+msgstr "ЗАНОВО"
+
+msgid "in a session the host restarts for everyone"
+msgstr "в сетевой игре хост перезапускает для всех"
+
+msgid "MUSIC ON / OFF"
+msgstr "МУЗЫКА ВКЛ / ВЫКЛ"
+
+msgid "WATCHING: FOLLOW / FREE"
+msgstr "НАБЛЮДЕНИЕ: СЛЕДИТЬ / СВОБОДНО"
+
+msgid "when you are down, or joined to watch"
+msgstr "когда ты на земле или в роли зрителя"
+
+msgid "WATCHING: ZOOM"
+msgstr "НАБЛЮДЕНИЕ: МАСШТАБ"
+
+# ── Pause ────────────────────────────────────────────────────────────────────
+
+msgid "PAUSED"
+msgstr "ПАУЗА"
+
+msgid "SEED %d"
+msgstr "СИД %d"
+
+msgid "RESUME"
+msgstr "ПРОДОЛЖИТЬ"
+
+msgid "MAIN MENU"
+msgstr "ГЛАВНОЕ МЕНЮ"
+
+msgid "RESTART FOR EVERYONE"
+msgstr "ЗАНОВО ДЛЯ ВСЕХ"
+
+msgid "LEAVE SESSION"
+msgstr "ПОКИНУТЬ ИГРУ"
+
+msgid "BACK TO THE ROOMS"
+msgstr "К СПИСКУ КОМНАТ"
+
+msgid "%s — resume"
+msgstr "%s — продолжить"
+
+msgid "%s — music"
+msgstr "%s — музыка"
+
+msgid "%s — restart"
+msgstr "%s — заново"
+
+msgid "(only the host can restart)"
+msgstr "(перезапуск — только у хоста)"
+
+# ── HUD ──────────────────────────────────────────────────────────────────────
+
+msgid "SURFACE"
+msgstr "ПОВЕРХНОСТЬ"
+
+msgid "SPECTATING"
+msgstr "НАБЛЮДЕНИЕ"
+
+# A debug line; nobody playing normally sees it.
+msgid "FLIGHT MODE ACTIVE"
+msgstr "РЕЖИМ ПОЛЁТА"
+
+msgid "LEVEL %d / %d"
+msgstr "УРОВЕНЬ %d / %d"
+
+msgid "MUSIC ON"
+msgstr "МУЗЫКА ВКЛ"
+
+msgid "MUSIC OFF"
+msgstr "МУЗЫКА ВЫКЛ"
+
+msgid "EVERYTHING UNLOCKED  ·  +%d"
+msgstr "ВСЁ ОТКРЫТО  ·  +%d"
+
+msgid "UNLOCKED: %s"
+msgstr "ОТКРЫТО: %s"
+
+msgid "YOU ARE DOWN — SOMEONE CAN STILL PICK YOU UP"
+msgstr "ТЫ НА ЗЕМЛЕ — ТЕБЯ ЕЩЁ МОГУТ ПОДНЯТЬ"
+
+msgid "BACK ON YOUR FEET"
+msgstr "СНОВА НА НОГАХ"
+
+msgid "ONLY THE HOST CAN RESTART"
+msgstr "ПЕРЕЗАПУСТИТЬ МОЖЕТ ТОЛЬКО ХОСТ"
+
+msgid "+1 HP"
+msgstr "+1 СЕРДЦЕ"
+
+# The spectator's line names keys, so it lives in input.ru.po.
+
+# ── Level names (data/worlds/pit_theme.tres) ─────────────────────────────────
+
+msgid "ROCK BOTTOM"
+msgstr "САМОЕ ДНО"
+
+msgid "THE DREGS"
+msgstr "ОСАДОК"
+
+msgid "SCRAP HEAP"
+msgstr "ГРУДА ЛОМА"
+
+msgid "THE BONEYARD"
+msgstr "КЛАДБИЩЕ"
+
+msgid "COLD STORAGE"
+msgstr "ХОЛОДНЫЙ СКЛАД"
+
+# A chute in a trash pit is a rubbish chute.
+msgid "THE CHUTE"
+msgstr "МУСОРОПРОВОД"
+
+msgid "FIRST LIGHT"
+msgstr "ПЕРВЫЙ СВЕТ"
+
+msgid "THE RIM"
+msgstr "КРАЙ"
+
+# ── Upgrade menu and cards (data/upgrades/*.tres) ────────────────────────────
+
+msgid "CHOOSE UPGRADE"
+msgstr "ВЫБЕРИ УЛУЧШЕНИЕ"
+
+# The help line under the cards and the "on <key>" line on each card name keys,
+# so they live in input.ru.po.
+
+msgid "A burst sideways, once per jump"
+msgstr "Рывок вбок, один за прыжок"
+
+msgid "DOUBLE JUMP"
+msgstr "ДВОЙНОЙ ПРЫЖОК"
+
+msgid "A second jump, in mid-air"
+msgstr "Второй прыжок — прямо в воздухе"
+
+msgid "One more jump before the ground"
+msgstr "Ещё один прыжок до приземления"
+
+msgid "+1 MAX HP"
+msgstr "+1 СЕРДЦЕ"
+
+msgid "+1 HEART"
+msgstr "+1 СЕРДЦЕ"
+
+msgid "and a full heal with it"
+msgstr "и полное лечение в придачу"
+
+msgid "And a full heal with it"
+msgstr "И полное лечение в придачу"
+
+msgid "SHOCKWAVE BLAST"
+msgstr "УДАРНАЯ ВОЛНА"
+
+msgid "A ring that grows around you"
+msgstr "Кольцо, растущее вокруг тебя"
+
+msgid "SIDEWAYS STRIKE"
+msgstr "БОКОВОЙ УДАР"
+
+msgid "A punch at your own height"
+msgstr "Удар кулаком перед собой"
+
+msgid "PISTOL"
+msgstr "ПИСТОЛЕТ"
+
+msgid "A shot straight out to the side"
+msgstr "Выстрел строго вбок"
+
+msgid "SWORD SLASH"
+msgstr "УДАР МЕЧОМ"
+
+msgid "The blade, top to bottom, at your side"
+msgstr "Клинок сверху вниз, сбоку от тебя"
+
+msgid "TRIPLE JUMP"
+msgstr "ТРОЙНОЙ ПРЫЖОК"
+
+msgid "A third jump before the ground"
+msgstr "Третий прыжок до приземления"
+
+msgid "RAILGUN"
+msgstr "РЕЛЬСОТРОН"
+
+msgid "Right mouse aims it, left mouse fires. The beam bounces."
+msgstr "Правая кнопка — прицел, левая — выстрел. Луч отражается."
+
+# ── End screen ───────────────────────────────────────────────────────────────
+
+# Kept as it is: «GG» is what a Russian player says too.
+msgid "GG"
+msgstr "GG"
+
+msgid "YOU DIED"
+msgstr "ВЫ ПОГИБЛИ"
+
+msgid "Press SPACE to Restart"
+msgstr "Нажми SPACE, чтобы начать заново"
+
+# A Murder Drones line. The owner's ruling, 7 December 2026: the Solver is
+# «Солвер» everywhere, never «Решатель».
+msgid "It's solver time"
+msgstr "Время Солвера"
+
+msgid "EVERYBODY IS DOWN"
+msgstr "ВСЕ НА ЗЕМЛЕ"
+
+msgid "RACE OVER"
+msgstr "ГОНКА ОКОНЧЕНА"
+
+msgid "PLAYER %d WON THE RACE"
+msgstr "ПОБЕДА В ГОНКЕ: ИГРОК %d"
+
+msgid "PLAYER %d REACHED THE SURFACE FIRST"
+msgstr "ИГРОК %d ПЕРВЫМ ВЫБРАЛСЯ НАВЕРХ"
+
+msgid "SCORE"
+msgstr "ОЧКИ"
+
+msgid "KILLS"
+msgstr "УБИЙСТВА"
+
+msgid "BEST CHAIN"
+msgstr "ЛУЧШАЯ СЕРИЯ"
+
+msgid "TIME"
+msgstr "ВРЕМЯ"
+
+msgid "DEPTH"
+msgstr "ГЛУБИНА"
+
+msgid "%d%% OF THE CLIMB      BEST %d%%"
+msgstr "ПРОЙДЕНО %d%%      ЛУЧШЕЕ %d%%"
+
+msgid "NEW RECORD!"
+msgstr "НОВЫЙ РЕКОРД!"
+
+msgid "BEST %d"
+msgstr "РЕКОРД %d"
+
+msgid "TIME %s"
+msgstr "ВРЕМЯ %s"
+
+msgid ""
+"SCORE %d\n"
+"KILLS %d      MAX COMBO x%d\n"
+"DEPTH %d      TIME %s\n"
+msgstr ""
+"ОЧКИ %d\n"
+"УБИЙСТВА %d      ЛУЧШАЯ СЕРИЯ x%d\n"
+"ГЛУБИНА %d      ВРЕМЯ %s\n"
+
+msgid "SPACE — restart      ESC — main menu"
+msgstr "SPACE — заново      ESC — главное меню"
+
+msgid "R — restart the room      ESC — back to the rooms"
+msgstr "R — перезапустить комнату      ESC — к списку комнат"
+
+msgid "R — restart for everyone      ESC — leave session"
+msgstr "R — заново для всех      ESC — покинуть игру"
+
+msgid "ESC — leave session      (only the host can restart)"
+msgstr "ESC — покинуть игру      (перезапуск — только у хоста)"
+
+# ── Revive sign ──────────────────────────────────────────────────────────────
+
+msgid "REVIVE"
+msgstr "ПОДНЯТЬ"
+
+msgid "COSTS ONE HEART"
+msgstr "ЦЕНА: 1 СЕРДЦЕ"
+
+# ── Editor placeholders ──────────────────────────────────────────────────────
+# Authored so a scene reads sensibly in the editor; code overwrites them before
+# they are seen. Translated so the coverage test has no exceptions to keep.
+
+msgid "SETTING"
+msgstr "НАСТРОЙКА"
+
+msgid "ACTION"
+msgstr "ДЕЙСТВИЕ"
+
+msgid "when it works"
+msgstr "когда работает"
+
+msgid "NAME"
+msgstr "ИМЯ"
+
+msgid "blurb"
+msgstr "описание"
+
+msgid "UPGRADE"
+msgstr "УЛУЧШЕНИЕ"
+
+msgid "What it does"
+msgstr "Что делает"
+
+msgid "KEY"
+msgstr "КЛАВИША"

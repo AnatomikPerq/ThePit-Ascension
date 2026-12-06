@@ -21,6 +21,11 @@ extends Node
 ## clamped by DirectoryEntry and believed. The badge is checked against a key
 ## this service issued, with a signature over the name and address, and that
 ## asymmetry is deliberate — see VerifyKeyStore.
+##
+## **What it keeps about players.** One thing, and only from a player who said
+## yes to it in the game: the report of a finished run (RunReport), with no
+## name, no address and no time of day — see RunStore. `runs/accept` off and
+## the endpoint does not exist.
 
 var settings: ServerSettings = ServerSettings.new(ServerSettings.Profile.DIRECTORY)
 var logger: ServerLog = ServerLog.new()
@@ -39,6 +44,17 @@ var _announce_limit: RateLimiter = RateLimiter.make(1.0, 20.0)
 var _since_prune: float = 0.0
 var _accepted: int = 0
 var _refused: int = 0
+
+## Run reports — see RunStore and `_serve_run`.
+var runs: RunStore = RunStore.new()
+## Run reports accepted per address. Configured from `runs/per_minute`.
+var _run_limit: RateLimiter = RateLimiter.make(0.1, 6.0)
+var runs_accepted: int = 0
+## Refused run reports since boot, by reason. The reasons are the operator's:
+## the sender is told the same thing whichever one it was.
+var run_refusals: Dictionary[String, int] = {}
+## The ceiling is logged once when it is reached, not once per report after.
+var _runs_full_logged: bool = false
 
 
 # ── Boot ────────────────────────────────────────────────────────────────────
@@ -76,6 +92,7 @@ func _load_configuration() -> void:
 	for complaint in [keys.load_from(storage_dir), store.load_from(storage_dir)]:
 		if complaint != "":
 			logger.error("config", complaint)
+	runs.open(storage_dir)
 	var withdrawn := store.refresh_badges(keys)
 	if withdrawn > 0:
 		logger.info("verify", "%d listed server(s) lost a badge: the key behind it "
@@ -149,6 +166,11 @@ func _announce_self() -> void:
 func _apply_limits() -> void:
 	var per_minute := float(settings.get_int("listing/announce_per_minute"))
 	_announce_limit.configure(per_minute / 60.0, maxf(per_minute, 1.0))
+	var runs_per_minute := float(settings.get_int("runs/per_minute"))
+	_run_limit.configure(runs_per_minute / 60.0, maxf(runs_per_minute, 1.0))
+	runs.max_bytes = settings.get_int("runs/max_disk_mb") * 1024 * 1024
+	# A raised ceiling is a fresh chance to be full, and worth saying again.
+	_runs_full_logged = false
 
 
 # ── HTTP ────────────────────────────────────────────────────────────────────
@@ -162,13 +184,21 @@ func _handle(request: Dictionary) -> Array:
 		return _serve_listing(request)
 	if method == "POST" and path == DirectoryProtocol.PATH_ANNOUNCE:
 		return _serve_announce(request)
+	# Switched off, the path falls through to the 404 below: a directory that
+	# does not take reports does not have this endpoint.
+	if method == "POST" and path == RunTelemetry.PATH and settings.get_bool("runs/accept"):
+		return _serve_run(request)
 	if method == "GET" and path == DirectoryProtocol.PATH_HEALTH:
 		return [200, {"ok": true, "servers": store.count(),
 			"uptime_seconds": int(uptime_seconds()),
 			"directory_protocol": DirectoryProtocol.VERSION}]
-	return [404, {"error": "no such endpoint",
-		"endpoints": [DirectoryProtocol.PATH_SERVERS, DirectoryProtocol.PATH_ANNOUNCE,
-			DirectoryProtocol.PATH_HEALTH]}]
+	var endpoints := [DirectoryProtocol.PATH_SERVERS, DirectoryProtocol.PATH_ANNOUNCE,
+		DirectoryProtocol.PATH_HEALTH]
+	# Named only when it is there, so a directory that takes no reports answers
+	# the path exactly as it answers any path it has never heard of.
+	if settings.get_bool("runs/accept"):
+		endpoints.append(RunTelemetry.PATH)
+	return [404, {"error": "no such endpoint", "endpoints": endpoints}]
 
 
 func _serve_listing(request: Dictionary) -> Array:
@@ -257,6 +287,52 @@ func _admit(message: Dictionary, address: String) -> Array:
 	}]
 
 
+## One run report. Every refusal gets the same answer — rate, malformed, full or
+## a disk error — because the difference is no use to a well-behaved client
+## (which drops a report it cannot deliver) and of some use to anybody probing.
+## The operator gets the reason, in `run_refusals` and in the log.
+func _serve_run(request: Dictionary) -> Array:
+	var refusal := _run_refusal(request)
+	if refusal != "":
+		run_refusals[refusal] = int(run_refusals.get(refusal, 0)) + 1
+		return [400, {"error": "not accepted"}]
+	runs_accepted += 1
+	return [200, {"ok": true}]
+
+
+## "" when the report is stored, or why not. The address is read here, for the
+## rate limit, and goes nowhere else: not into the file, not into a log line.
+func _run_refusal(request: Dictionary) -> String:
+	if not _run_limit.allow(str(request.get("address", ""))):
+		return "rate"
+	var report := RunReport.parse(str(request.get("body", "")).to_utf8_buffer())
+	if not report.is_valid():
+		# `problem` is a field name from a fixed set, so this table stays small
+		# whatever a stranger sends.
+		logger.debug("runs", "refused a report: %s" % report.problem)
+		return "invalid %s" % report.problem
+	var trouble := runs.append(report, RunStore.today())
+	if trouble == RunStore.FULL:
+		if not _runs_full_logged:
+			_runs_full_logged = true
+			logger.warn("runs", "run reports have reached runs/max_disk_mb (%d MB) — new "
+				% settings.get_int("runs/max_disk_mb") + "ones are refused until the "
+				+ "ceiling is raised or they are deleted ('runs delete all')")
+		return "full"
+	if trouble != "":
+		logger.error("runs", "could not store a run report: %s" % trouble)
+		return "storage"
+	logger.debug("runs", "stored a report: %s %s, %s at level %d/%d" % [
+		report.mode, report.character, report.outcome, report.level, report.level_count])
+	return ""
+
+
+## After the reports are deleted there is room again, and filling up again is
+## news worth one more line.
+func reset_runs_full() -> void:
+	_runs_full_logged = false
+
+
 func _is_unbound(id: String) -> bool:
 	var key := keys.find(id)
 	return key != null and key.bind_address == ""
@@ -292,6 +368,7 @@ func _process(delta: float) -> void:
 	if gone > 0:
 		logger.info("directory", "forgot %d server(s) that stopped announcing" % gone)
 	_announce_limit.prune()
+	_run_limit.prune()
 
 
 func uptime_seconds() -> float:
@@ -323,7 +400,7 @@ func _on_console_line(line: String) -> void:
 
 
 func _on_setting_changed(key: String, _value: Variant) -> void:
-	if key.begins_with("listing/announce"):
+	if key.begins_with("listing/announce") or key.begins_with("runs/"):
 		_apply_limits()
 	elif key.begins_with("log/"):
 		logger.configure(settings, storage_dir)

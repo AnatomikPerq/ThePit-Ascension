@@ -26,6 +26,10 @@ signal menu_pressed
 @onready var settings_panel: SettingsPanel = $SettingsPanel
 @onready var controls_panel: ControlsPanel = $ControlsPanel
 
+## The pit's seed as last set, kept so the line can be formatted again in
+## another language.
+var _seed: int = 0
+
 
 func _ready() -> void:
 	resume_btn.pressed.connect(resume_pressed.emit)
@@ -41,8 +45,21 @@ func _ready() -> void:
 ## Which pit this is. Shown so a run worth repeating — or worth sending to
 ## somebody — can be typed into the main menu's seed box.
 func set_seed(world_seed: int) -> void:
-	seed_label.text = "SEED %d" % world_seed
+	_seed = world_seed
+	seed_label.text = tr("SEED %d") % world_seed
 	seed_label.visible = world_seed != 0
+
+
+## The language can change from under the overlay — its own settings panel is
+## where it is changed — and the two lines with a key or a number in them were
+## formatted in the old one. Not by re-running the visibility handler: that
+## hands focus to RESUME, out of the settings panel the player is still in.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready():
+		return
+	set_seed(_seed)
+	if visible:
+		help.text = _help_text(restart_btn.visible)
 
 
 func _open_panel(panel: MenuPanel) -> void:
@@ -78,11 +95,12 @@ func _on_visibility_changed() -> void:
 ## The keys are read off the InputMap rather than typed here, so the line keeps
 ## telling the truth if one of them is ever bound to something else.
 func _help_text(may_restart: bool) -> String:
-	var resume := "%s — resume" % KeyNames.first(&"pause")
-	var music := "%s — music" % KeyNames.first(&"music_toggle")
+	var resume := tr("%s — resume") % KeyNames.first(&"pause")
+	var music := tr("%s — music") % KeyNames.first(&"music_toggle")
 	if may_restart:
-		return "%s      %s — restart      %s" % [resume, KeyNames.first(&"restart"), music]
-	return "%s      %s      (only the host can restart)" % [resume, music]
+		var restart := tr("%s — restart") % KeyNames.first(&"restart")
+		return "%s      %s      %s" % [resume, restart, music]
+	return "%s      %s      %s" % [resume, music, tr("(only the host can restart)")]
 
 
 ## On a server you leave the ROOM and go back to the browser; the connection and
@@ -91,3 +109,18 @@ func _leave_text() -> String:
 	if Hub.on_server():
 		return "BACK TO THE ROOMS"
 	return "LEAVE SESSION" if Net.active else "MAIN MENU"
+
+
+# The open panels are children, so they see an event before this does and keep
+# their own cancel; what arrives here is meant for the overlay itself.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or event.is_echo():
+		return
+	if UIFocus.recover(event, $VBox/Buttons, resume_btn):
+		return
+	# Esc is `pause`, which World's input handler answers by resuming. A pad's
+	# back button is ui_cancel alone, and on this overlay the innermost thing to
+	# back out of is the pause itself.
+	if event.is_action_pressed(&"ui_cancel") and not event.is_action_pressed(&"pause"):
+		get_viewport().set_input_as_handled()
+		resume_pressed.emit()

@@ -1,0 +1,101 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ui/feedback_panel.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
+
+[node name="FeedbackPanel" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+first_focus = NodePath("Frame/Box/Buttons/ReportBtn")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.01, 0.03, 0.82)
+
+[node name="Frame" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -300.0
+offset_right = 460.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"HazardPanel"
+
+[node name="Box" type="VBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Frame/Box"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "FEEDBACK"
+horizontal_alignment = 1
+
+[node name="Build" type="Label" parent="Frame/Box"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+text = "v0 (dev)"
+horizontal_alignment = 1
+
+[node name="Note" type="Label" parent="Frame/Box"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "A REPORT SAYS WHICH BUILD, SYSTEM AND GRAPHICS CARD THIS IS. NOTHING ABOUT YOU."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Buttons" type="VBoxContainer" parent="Frame/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_horizontal = 4
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="ReportBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(480, 56)
+layout_mode = 2
+text = "REPORT A PROBLEM"
+
+[node name="LogsBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(480, 56)
+layout_mode = 2
+text = "OPEN LOG FOLDER"
+
+[node name="CopyBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(480, 56)
+layout_mode = 2
+text = "COPY BUILD INFO"
+
+[node name="Status" type="Label" parent="Frame/Box"]
+custom_minimum_size = Vector2(840, 24)
+layout_mode = 2
+theme_type_variation = &"Hint"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="BackBtn" type="Button" parent="Frame/Box"]
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "BACK"

@@ -135,12 +135,15 @@ static func _hurt(from: Node, epicentre: Vector2, def: BlastDef,
 		var avatar := node as CharacterBody2D
 		if avatar == null or int(avatar.get("peer_id")) != Game.local_peer_id:
 			continue
+		# Named after what went off — a bomb's stats file — so the next thing
+		# that explodes names itself too, and "blast" only when it cannot.
+		var cause := HurtCause.of(from.get(&"stats") as Resource, HurtCause.BLAST)
 		if point_blank:
-			avatar.take_damage(def.point_blank_damage)
+			avatar.take_damage(def.point_blank_damage, HurtCause.point_blank(cause))
 			avatar.shove(epicentre, def.point_blank_push)
 			return
 		var distance := avatar.global_position.distance_to(epicentre)
 		if distance <= def.radius:
-			avatar.take_damage()
+			avatar.take_damage(1, cause)
 		avatar.shove(epicentre, def.push_at(distance))
 		return

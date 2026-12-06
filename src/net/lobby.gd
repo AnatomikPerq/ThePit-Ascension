@@ -45,6 +45,7 @@ func _ready() -> void:
 	if Net.local_choice != CharacterRoster.SPECTATOR:
 		Net.local_choice = Game.character_def().id
 	spectator_check.button_pressed = Net.local_choice == CharacterRoster.SPECTATOR
+	host_btn.grab_focus()
 	_refresh()
 
 
@@ -56,6 +57,8 @@ func _exit_tree() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if character_select.visible:
+		return
+	if UIFocus.recover(event, $UI, host_btn):
 		return
 	if event.is_action_pressed(&"ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
@@ -81,18 +84,18 @@ func _on_spectator_toggled(on: bool) -> void:
 func _on_host() -> void:
 	var err := Net.host(int(host_port.text))
 	if err != OK:
-		status_label.text = "COULD NOT OPEN PORT %s (error %d)" % [host_port.text, err]
+		status_label.text = tr("COULD NOT OPEN PORT %s (error %d)") % [host_port.text, err]
 		return
-	status_label.text = "HOSTING ON PORT %s — WAITING FOR PLAYERS" % host_port.text
+	status_label.text = tr("HOSTING ON PORT %s — WAITING FOR PLAYERS") % host_port.text
 	_refresh()
 
 
 func _on_join() -> void:
 	var err := Net.join(join_address.text.strip_edges(), int(join_port.text))
 	if err != OK:
-		status_label.text = "COULD NOT START JOINING (error %d)" % err
+		status_label.text = tr("COULD NOT START JOINING (error %d)") % err
 		return
-	status_label.text = "JOINING %s …" % join_address.text
+	status_label.text = tr("JOINING %s …") % join_address.text
 	_refresh()
 
 
@@ -123,36 +126,52 @@ func _refresh() -> void:
 
 	var watching := spectator_check.button_pressed
 	spectator_check.text = "SPECTATOR: ON" if watching else "SPECTATOR: OFF"
-	character_btn.text = "CHARACTER: %s" % Game.character_def().display_name
+	# Auto-translation is off on this button; the line is put together here.
+	character_btn.text = tr("CHARACTER: %s") % tr(Game.character_def().display_name)
 	character_btn.disabled = watching
 
 	# Only a connected host can pick the mode and launch.
 	var hosting := Net.is_host()
 	mode_select.visible = hosting
 	start_btn.visible = hosting
+	_move_off_dead_button()
 
 	if not Net.active:
 		peers_label.text = ""
 		return
 	var lines: Array[String] = []
 	for peer_id in Net.lobby_peers():
-		var line := "PLAYER %d  —  %s" % [peer_id, _role_text(peer_id)]
+		var line := tr("PLAYER %d  —  %s") % [peer_id, _role_text(peer_id)]
 		if peer_id == 1:
-			line += "  (HOST)"
+			line += "  " + tr("(HOST)")
 		if peer_id == multiplayer.get_unique_id():
-			line += "  — YOU"
+			line += "  " + tr("— YOU")
 		lines.append(line)
 	peers_label.text = "\n".join(lines)
 	if Net.is_host():
-		status_label.text = "HOSTING — %d CONNECTED" % lines.size()
+		status_label.text = tr("HOSTING — %d CONNECTED") % lines.size()
 	elif multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		status_label.text = "CONNECTED — WAITING FOR THE HOST TO START"
 
 
+## Hosting or joining disables the button that did it. The keyboard moves on to
+## what there is to do next rather than sitting on a button that does nothing.
+func _move_off_dead_button() -> void:
+	var held := UIFocus.owner_of(self)
+	if held == null or not (held is BaseButton and (held as BaseButton).disabled):
+		return
+	if start_btn.visible:
+		start_btn.grab_focus()
+	elif not character_btn.disabled:
+		character_btn.grab_focus()
+	else:
+		spectator_check.grab_focus()
+
+
 func _role_text(peer_id: int) -> String:
 	var id := Net.choice_of(peer_id)
 	if id == CharacterRoster.SPECTATOR:
-		return "SPECTATOR"
+		return tr("SPECTATOR")
 	var def := Game.roster.by_id(id)
-	return def.display_name if def != null else String(id).to_upper()
+	return tr(def.display_name) if def != null else String(id).to_upper()

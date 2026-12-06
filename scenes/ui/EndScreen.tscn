@@ -56,6 +56,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Headline" type="Label" parent="."]
+auto_translate_mode = 2
 visible = false
 layout_mode = 1
 anchors_preset = 8
@@ -121,6 +122,7 @@ theme_type_variation = &"Hint"
 text = "SCORE"
 
 [node name="Value" type="Label" parent="Card/Box/Stats/Score/Text"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0"
@@ -147,6 +149,7 @@ theme_type_variation = &"Hint"
 text = "KILLS"
 
 [node name="Value" type="Label" parent="Card/Box/Stats/Kills/Text"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0"
@@ -173,6 +176,7 @@ theme_type_variation = &"Hint"
 text = "BEST CHAIN"
 
 [node name="Value" type="Label" parent="Card/Box/Stats/Chain/Text"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0"
@@ -199,6 +203,7 @@ theme_type_variation = &"Hint"
 text = "TIME"
 
 [node name="Value" type="Label" parent="Card/Box/Stats/Time/Text"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0"
@@ -225,6 +230,7 @@ theme_type_variation = &"Hint"
 text = "DEPTH"
 
 [node name="Value" type="Label" parent="Card/Box/Stats/Depth/Text"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "0"
@@ -233,6 +239,7 @@ text = "0"
 layout_mode = 2
 
 [node name="Reached" type="Label" parent="Card/Box"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "LEVEL 1 / 8"
@@ -264,6 +271,7 @@ grow_vertical = 2
 color = Color(0.925, 0.906, 0.878, 1)
 
 [node name="ClimbText" type="Label" parent="Card/Box"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Hint"
 theme_override_colors/font_color = Color(0.82, 0.76, 0.72, 1)
@@ -273,18 +281,21 @@ text = "0% OF THE CLIMB"
 layout_mode = 2
 
 [node name="Record" type="Label" parent="Card/Box"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "BEST 0"
 horizontal_alignment = 1
 
 [node name="Seed" type="Label" parent="Card/Box"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Hint"
 text = "SEED 0"
 horizontal_alignment = 1
 
 [node name="Stats" type="Label" parent="."]
+auto_translate_mode = 2
 visible = false
 modulate = Color(1, 1, 1, 0.85)
 layout_mode = 1

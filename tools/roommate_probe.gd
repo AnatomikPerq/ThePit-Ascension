@@ -20,6 +20,13 @@ extends Node
 ##
 ##   host   registers first, opens a co-op room, waits for the mate, starts it.
 ##   mate   registers second and joins that room.
+##
+## A third argument of `race` runs the other half instead, in a RACE room: the
+## host dash-stomps the mate, and the mate must lose a heart ON ITS OWN MACHINE.
+## That message is the one that goes from one client to ANOTHER — attacker to
+## victim — and on a dedicated server clients have no connection to each other,
+## so for as long as the stomp went out as a plain `rpc_id` to the victim it
+## bounced the attacker and cost the rival nothing. See `_check_rival_stomp`.
 
 const PASSWORD := "probe-password-1"
 ## How far each side walks. Far enough that no amount of spawn jitter explains it.
@@ -29,6 +36,8 @@ const MOVED_AT_LEAST: float = 150.0
 
 var role: String = "host"
 var port: int = 25911
+## "coop" or "race" — which half of the probe this run is.
+var mode: String = "coop"
 var failures: int = 0
 var _notices: Array[String] = []
 var _strikes_seen: int = 0
@@ -50,6 +59,8 @@ func _begin() -> void:
 		role = args[0]
 	if args.size() > 1:
 		port = int(args[1])
+	if args.size() > 2:
+		mode = args[2]
 	Game.selected_character = &"cyn"
 	Hub.notice.connect(func(text: String) -> void: _notices.append(text))
 	_run()
@@ -69,8 +80,11 @@ func _run() -> void:
 	if not entered:
 		_finish()
 		return
-	await _check_each_other()
-	await _check_oil()
+	if mode == "race":
+		await _check_rival_stomp()
+	else:
+		await _check_each_other()
+		await _check_oil()
 	_finish()
 
 
@@ -87,7 +101,8 @@ func _connect() -> bool:
 
 
 func _host_room() -> bool:
-	Hub.ask(&"request_create", ["shared room", NetSession.MODE_COOP, 4, "",
+	var room_mode := NetSession.MODE_RACE if mode == "race" else NetSession.MODE_COOP
+	Hub.ask(&"request_create", ["shared room", room_mode, 4, "",
 		String(Game.selected_character)])
 	if not await _await_signal(Hub.room_changed, 12.0):
 		_fail("room", "never got into a room: %s" % ", ".join(_notices))
@@ -210,6 +225,108 @@ func _check_oil() -> void:
 	_expect("oil_canisters_gone", cleared, true)
 	# Hold on while the other side finishes: quitting first drops the room.
 	await _wait(3.0)
+
+
+## A dash-stomp on a rival's head, across a real dedicated server.
+##
+## The stomp is resolved where every contact in a race is: on the ATTACKER's
+## machine, which sees the rival's puppet under its feet. The heart is taken on
+## the VICTIM's, which is the only machine that may write that health. Those are
+## two clients, and on a dedicated server two clients have no connection — so the
+## message has to go through the server, which checks it and passes it on.
+##
+## What is measured is a heart lost on the victim's own machine BY A MESSAGE —
+## counted only when `take_damage` runs inside an RPC, which is what
+## `get_remote_sender_id()` being non-zero says. Not the attacker's rebound (that
+## is local and happens whether or not the hit travelled anywhere), not the
+## victim's puppet on the attacker's screen (health lives with the owner), and
+## not simply "health went down": the first version of this check counted any
+## lost heart, and passed against the broken build because an enemy at the
+## bottom of the pit wandered into the victim and took one locally. The only
+## remote harm a climber standing still in a race can receive is this stomp.
+##
+## Run with the stomp sent the old way, `stomped_the_rival` still passes and
+## `stomp_heart_arrived_on_own_machine` fails — which is exactly the bug: the
+## attacker bounced, the rival lost nothing.
+##
+##   host  climbs above the mate, hovers long enough for the server to see it
+##         there (the server will not pass on a stomp from across the pit), then
+##         dives — STOMPS_LANDED times, further apart than a hit's invincibility,
+##         so a heart an enemy took a moment earlier cannot swallow every one.
+##   mate  stands on the pad and waits for a heart to arrive over the wire.
+func _check_rival_stomp() -> void:
+	var world := _world()
+	await _wait(2.0)
+	var mine: CharacterBody2D = world.players.get(Game.local_peer_id)
+	var theirs: CharacterBody2D = null
+	for peer_id: int in world.players:
+		if peer_id != Game.local_peer_id:
+			theirs = world.players[peer_id]
+	if mine == null or theirs == null:
+		_fail("avatars", "missing an avatar")
+		return
+	_expect("race_room", world.session.is_versus(), true)
+
+	if role == "mate":
+		# The bottom of the pit is busy, and an enemy that takes the last of a
+		# climber's hearts leaves a body the stomp can no longer reach. Health is
+		# this machine's to write, so the probe gives itself enough to outlast them.
+		mine.health = 50
+		var hearts := {"wire": 0, "local": 0}
+		mine.player_damaged.connect(func(_health: int) -> void:
+			# player_damaged is emitted from inside take_damage, so while it runs
+			# the sender of the RPC that called it — if any — is still current.
+			var from := multiplayer.get_remote_sender_id()
+			hearts["wire" if from != 0 else "local"] += 1
+			_say("victim_lost_a_heart", "from peer %d" % from))
+		var arrived := await _await_condition(func() -> bool: return hearts["wire"] > 0, 40.0)
+		_say("victim_hearts", "%d over the wire, %d locally" % [hearts["wire"], hearts["local"]])
+		_expect("stomp_heart_arrived_on_own_machine", arrived, true)
+		# Hold on while the host finishes: quitting first drops the room.
+		await _wait(15.0)
+		return
+
+	var landed := 0
+	for attempt in STOMPS_LANDED * 2:
+		await _hop_to(mine, theirs.global_position + Vector2(0.0, -STOMP_FROM))
+		# Long enough for our position to reach the server, which judges the
+		# stomp against its own picture of where the two of us are.
+		await _wait(1.0)
+		mine.flying = false
+		mine.dashing_down = true
+		mine.velocity = Vector2(0.0, PLAYER_SCRIPT.DASH_SPEED)
+		# The rebound is the attacker's own evidence that it landed on a head.
+		if await _await_condition(func() -> bool: return mine.velocity.y < 0.0, 2.0):
+			landed += 1
+		else:
+			_say("stomp_attempt_missed", str(attempt + 1))
+		if landed >= STOMPS_LANDED:
+			break
+		# Past the victim's invincibility, so the next one can land.
+		await _wait(1.5)
+	_say("stomps_landed", str(landed))
+	_expect("stomped_the_rival", landed > 0, true)
+	await _wait(3.0)
+
+
+## How far above the rival's head the host hovers before diving.
+const STOMP_FROM: float = 220.0
+## How many times the host comes down on the mate's head.
+const STOMPS_LANDED: int = 3
+const PLAYER_SCRIPT := preload("res://scripts/player.gd")
+
+
+## Fly an avatar to `target` in hops the movement guard accepts, and leave it
+## hovering there.
+func _hop_to(avatar: CharacterBody2D, target: Vector2) -> void:
+	avatar.flying = true
+	avatar.dashing_down = false
+	while avatar.global_position.distance_to(target) > 1.0:
+		avatar.global_position = avatar.global_position.move_toward(target, 30.0)
+		avatar.velocity = Vector2.ZERO
+		for i in 6:
+			await get_tree().physics_frame
+	avatar.velocity = Vector2.ZERO
 
 
 func _world() -> Node:

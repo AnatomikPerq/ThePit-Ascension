@@ -1,0 +1,75 @@
+# Russian: update. The msgid is the English text exactly as the game shows it.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# The update line on the main menu and on the connect screen
+# (src/ui/update_panel.gd). Terms follow the glossary at the top of ui.ru.po;
+# "build" is «сборка», "version" is «версия».
+
+msgid "CHECKING FOR UPDATES…"
+msgstr "ПРОВЕРКА ОБНОВЛЕНИЙ…"
+
+msgid "YOU HAVE THE NEWEST BUILD"
+msgstr "У ТЕБЯ САМАЯ НОВАЯ СБОРКА"
+
+msgid "VERSION %s IS OUT"
+msgstr "ВЫШЛА ВЕРСИЯ %s"
+
+msgid "VERSION %s IS OUT — IT NEEDS A FULL DOWNLOAD"
+msgstr "ВЫШЛА ВЕРСИЯ %s — ЕЁ НАДО СКАЧАТЬ ЦЕЛИКОМ"
+
+msgid "DOWNLOADING VERSION %s"
+msgstr "ЗАГРУЗКА ВЕРСИИ %s"
+
+msgid "CHECKING THE DOWNLOAD…"
+msgstr "ПРОВЕРКА ЗАГРУЖЕННОГО…"
+
+msgid "VERSION %s IS READY"
+msgstr "ВЕРСИЯ %s ГОТОВА"
+
+msgid "UPDATE"
+msgstr "ОБНОВИТЬ"
+
+msgid "OPEN THE PAGE"
+msgstr "ОТКРЫТЬ СТРАНИЦУ"
+
+msgid "CANCEL"
+msgstr "ОТМЕНА"
+
+msgid "RESTART NOW"
+msgstr "ПЕРЕЗАПУСТИТЬ"
+
+msgid "TRY AGAIN"
+msgstr "ЕЩЁ РАЗ"
+
+msgid "THE UPDATE WAS NOT SIGNED BY THE AUTHOR — NOT INSTALLED"
+msgstr "ОБНОВЛЕНИЕ ПОДПИСАНО НЕ АВТОРОМ — НЕ УСТАНОВЛЕНО"
+
+msgid "THE DOWNLOAD DID NOT MATCH — NOT INSTALLED"
+msgstr "ЗАГРУЖЕННОЕ НЕ СОВПАЛО — НЕ УСТАНОВЛЕНО"
+
+msgid "THE DOWNLOAD STOPPED"
+msgstr "ЗАГРУЗКА ОСТАНОВИЛАСЬ"
+
+msgid "COULD NOT SAVE THE UPDATE"
+msgstr "НЕ УДАЛОСЬ СОХРАНИТЬ ОБНОВЛЕНИЕ"
+
+msgid "THIS BUILD DOES NOT UPDATE ITSELF"
+msgstr "ЭТА СБОРКА НЕ ОБНОВЛЯЕТСЯ САМА"
+
+msgid "COULD NOT CHECK FOR UPDATES"
+msgstr "НЕ УДАЛОСЬ ПРОВЕРИТЬ ОБНОВЛЕНИЯ"
+
+msgid "RESTART THE GAME TO FINISH UPDATING"
+msgstr "ПЕРЕЗАПУСТИ ИГРУ, ЧТОБЫ ЗАКОНЧИТЬ ОБНОВЛЕНИЕ"
+
+msgid "THE LAST UPDATE WOULD NOT START AND WAS REMOVED"
+msgstr "ПРОШЛОЕ ОБНОВЛЕНИЕ НЕ ЗАПУСТИЛОСЬ И БЫЛО УДАЛЕНО"
+
+msgid "CHECK FOR UPDATES"
+msgstr "ПРОВЕРЯТЬ ОБНОВЛЕНИЯ"

@@ -58,7 +58,7 @@ func _on_body_entered(body: Node2D) -> void:
 		# Each machine hurts only its own avatar; the host owns the free, so a
 		# blob the host saw miss cannot hurt anyone.
 		if body.get("peer_id") == Game.local_peer_id:
-			body.take_damage()
+			body.take_damage(1, HurtCause.SPIT)
 			Fx.burst(global_position, HIT_BURST)
 		if Net.is_sim_authority():
 			queue_free()

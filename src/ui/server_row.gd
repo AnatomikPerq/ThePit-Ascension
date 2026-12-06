@@ -27,6 +27,19 @@ const BADGE_NODES := {
 var entry: DirectoryEntry
 
 
+func _ready() -> void:
+	for button: Button in [save_btn, join_btn]:
+		button.focus_entered.connect(_show_focus)
+		button.focus_exited.connect(_show_focus)
+
+
+## The whole row lights while either of its buttons has the keyboard, so on a
+## long list the pad can see which SERVER it is on, not only which button.
+func _show_focus() -> void:
+	var lit := save_btn.has_focus() or join_btn.has_focus()
+	theme_type_variation = &"ListRowFocus" if lit else &"ListRow"
+
+
 ## `on_join` and `on_save` are `func(entry: DirectoryEntry)` and
 ## `func(entry: DirectoryEntry, wanted: bool)`.
 func show_server(shown: DirectoryEntry, on_join: Callable, on_save: Callable) -> void:
@@ -64,19 +77,23 @@ func _show_badge(shown: DirectoryEntry) -> void:
 ## The line under the name: where it is, where the row came from, and whatever
 ## the server chose to say about itself. Assembled from the parts that are
 ## actually there, so a server with no description does not get a stray dot.
-static func _detail(shown: DirectoryEntry) -> String:
+##
+## The label has auto-translation off, because most of what is in it is the
+## server's own words; the game's few words in it are translated here, piece by
+## piece.
+func _detail(shown: DirectoryEntry) -> String:
 	var parts := PackedStringArray(["%s:%d" % [shown.address, shown.port]])
 	match shown.source:
 		DirectoryEntry.Source.LAN:
-			parts.append("on this network")
+			parts.append(tr("on this network"))
 		DirectoryEntry.Source.SAVED:
-			parts.append("saved — no reply")
+			parts.append(tr("saved — no reply"))
 	if shown.region != "":
 		parts.append(shown.region)
 	if shown.rooms > 0:
-		parts.append("%d room%s" % [shown.rooms, "" if shown.rooms == 1 else "s"])
+		parts.append(tr_n("%d room", "%d rooms", shown.rooms) % shown.rooms)
 	if shown.auth == "account":
-		parts.append("account needed")
+		parts.append(tr("account needed"))
 	if not shown.tags.is_empty():
 		parts.append(", ".join(shown.tags))
 	if shown.description != "":

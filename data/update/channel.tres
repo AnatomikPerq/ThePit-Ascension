@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UpdateChannel" format=3]
+
+[ext_resource type="Script" path="res://src/update/update_channel.gd" id="1_channel"]
+
+[resource]
+script = ExtResource("1_channel")
+manifest_url = "https://github.com/AnatomikPerq/ThePit-Ascension/releases/latest/download/manifest.json"
+download_base = "https://github.com/AnatomikPerq/ThePit-Ascension/releases/download/v{version}/"
+public_key = "-----BEGIN PUBLIC KEY-----
+MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAz8Bn2ursSCYQZwnpmmN+
+cP0j39+p30oLiCbJJTEVB3PeHP0CKGbTJ7s1Zv6lLDen9nyMOsNTMeHdWr8a9ARv
+4SFH4i+/f6DaK8sychqdoRJuRZa3Ec1fbaqEc0ExO73ugTLOb4zZBr1EtcPJuFuL
+yIRKWezM5d6wRDC2KrUUM8ngDlAlfZLv3/Q93XO2Zoea4lqwxriCOwHDkmCq9BMc
+9gH7b8W9Qb1QMSj8nvxaSCwtUyyeQfl4YKLr1jQGKfVh09tdeZKJzF1p6OjBe1bF
+qKE+cDP4kM1+Cp2JamNUu+M+vnFW/4WQlNPUfdtkNT7qv+/NNg008rE+JcGlENAP
+bYO04RgSpfZkjHD/jLqzwff/M78sBL+yhwkEWuW0LLP9Mm47U4oAJiXqwRbyHib0
+RoEQNlU0P0XTPLhxiKtrNoA+P/sR4ZAlJBxN41XvfeiJ9Z3F4iHrzM4QeHs6T7xl
+uuV+T5FdeqmBhrwXlzYvB2P+4RS56qXaFSBFUZK6auTZPWFDzlu9yv0PzRyX689q
+6/cLOrZ9+VV+xKPDG8rRMGkP5E4uBKctOC8Md1a2psvWB9Ehl89/6/v+Gku6+RTR
+JXLPaDTvDbWt4Vz5tNHHQDNRcMnMowg8820G18HFe52mdNYr+EHyfZRjxvsKn7y/
+IU2izyqCP4N0FbNf2whymKsCAwEAAQ==
+-----END PUBLIC KEY-----
+"

@@ -39,7 +39,15 @@ extends Object
 ##       `air_dashing`; Player gained `remote_oil()` and `remote_stomp`'s first
 ##       argument was renamed; the world gained a `Pickups` container with its
 ##       own MultiplayerSpawner, and a canister's `_taken_everywhere()` RPC.
-const VERSION: int = 4
+##   5 — What a server tells a player is a code, and a rival's stomp goes
+##       through the server. MSG_DENY gained `code` and `args`; Hub's
+##       `server_notice` and `server_kicked` take a `{code, args, text}` message
+##       where they took a String; system chat entries gained `code` and `args`
+##       (see NetText). And in a race on a dedicated server `remote_hurt` is sent
+##       to peer 1, which forwards it to the victim (NetSession.to_owner) — no
+##       signature changed, but who delivers a message did, which is the third
+##       thing this number is for.
+const VERSION: int = 5
 
 ## Refuses a connection from a different game entirely — someone pointing a tool
 ## at the port, or a fork that kept the port number.
@@ -90,7 +98,11 @@ const MSG_CHALLENGE: StringName = &"challenge"
 const MSG_PROOF: StringName = &"proof"
 ## Server → client. Accepted, with who you are and what you may do.
 const MSG_WELCOME: StringName = &"welcome"
-## Server → client. Refused, with a sentence a player can act on.
+## Server → client. Refused: `code` and `args` for the client to word (see
+## NetText), and `reason`, the server's English, as the fallback. The fallback
+## keeps the field name it always had so that a client one protocol older still
+## reads why it was turned away — which, for a protocol mismatch, is the one
+## sentence it most needs.
 const MSG_DENY: StringName = &"deny"
 
 # ── How a client may present itself ─────────────────────────────────────────
@@ -178,29 +190,45 @@ static func bytes_of(message: Dictionary, key: String) -> PackedByteArray:
 
 
 # ── Compatibility ───────────────────────────────────────────────────────────
-## Why these two builds cannot play together, or "" when they can.
+## Why these two builds cannot play together, as a NetText message, or an empty
+## dictionary when they can.
 ##
-## The wording is aimed at whoever reads it in a client's status line or a
-## server log, so it always names which side is behind — "the server is older"
-## is actionable and "version mismatch" is not.
+## It always says which side is behind — "the server is older" is actionable and
+## "version mismatch" is not. The `args` are from the CLIENT's chair whichever
+## side made the check, because a client is the only thing that words them (and
+## the updater reads `client_older` to decide whether updating would help); the
+## English `text` is from the checker's chair, because that is what its own log
+## line should say.
 static func incompatibility(their_protocol: int, their_content: String,
-		their_game: StringName, from_server: bool) -> String:
+		their_game: StringName, from_server: bool) -> Dictionary:
 	var them := "server" if from_server else "client"
 	var us := "client" if from_server else "server"
 	if their_game != GAME_ID:
-		return "THAT IS NOT A %s SERVER" % String(GAME_ID).to_upper() if from_server \
-				else "THAT CLIENT IS NOT PLAYING THIS GAME"
+		return NetText.make(&"wrong_game", {},
+			"THAT IS NOT A %s SERVER" % String(GAME_ID).to_upper() if from_server
+				else "THAT CLIENT IS NOT PLAYING THIS GAME")
 	if their_protocol != VERSION:
 		var older := "The %s" % them if their_protocol < VERSION else "The %s" % us
-		return "PROTOCOL MISMATCH — %s IS OLDER (%s speaks %d, %s speaks %d). %s" % [
+		var client_protocol := VERSION if from_server else their_protocol
+		var server_protocol := their_protocol if from_server else VERSION
+		return NetText.make(&"protocol_mismatch", {
+			"client_older": client_protocol < server_protocol,
+			"client": client_protocol,
+			"server": server_protocol,
+		}, "PROTOCOL MISMATCH — %s IS OLDER (%s speaks %d, %s speaks %d). %s" % [
 			older.to_upper(), them, their_protocol, us, VERSION,
-			"UPDATE BOTH TO THE SAME BUILD."]
+			"UPDATE BOTH TO THE SAME BUILD."])
 	var ours := content_hash()
 	if ours == "" or their_content == "":
-		return "THIS BUILD HAS NO CONTENT FINGERPRINT — REBUILD IT"
+		return NetText.make(&"no_fingerprint")
 	if their_content != ours:
-		return ("CONTENT MISMATCH — THE %s IS RUNNING A DIFFERENT BUILD OF THE GAME "
+		var theirs_short := their_content.substr(0, 12)
+		var ours_short := ours.substr(0, 12)
+		return NetText.make(&"content_mismatch", {
+			"client": ours_short if from_server else theirs_short,
+			"server": theirs_short if from_server else ours_short,
+		}, ("CONTENT MISMATCH — THE %s IS RUNNING A DIFFERENT BUILD OF THE GAME "
 			+ "(%s has %s, %s has %s). THE SERVER MUST BE REBUILT AND RESTARTED "
 			+ "FROM THE SAME COMMIT AS THE GAME.") % [
-			them.to_upper(), them, their_content.substr(0, 12), us, ours.substr(0, 12)]
-	return ""
+			them.to_upper(), them, theirs_short, us, ours_short])
+	return {}

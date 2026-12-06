@@ -49,7 +49,9 @@ func show_setting(row: Dictionary, writable: bool, on_apply: Callable) -> void:
 		# A secret's value is never sent, so the field starts empty and says so:
 		# typing nothing changes nothing, typing something replaces it.
 		text_edit.text = "" if secret else str(row.get("raw", ""))
-		text_edit.placeholder_text = "(set — type to replace)" if secret \
+		# The field has auto-translation off: the placeholder is usually the
+		# setting's default VALUE, which an operator types back exactly as shown.
+		text_edit.placeholder_text = tr("(set — type to replace)") if secret \
 				else str(row.get("default", ""))
 		text_edit.secret = secret
 

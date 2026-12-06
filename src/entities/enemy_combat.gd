@@ -211,13 +211,13 @@ func _resolve_local_damage() -> void:
 		if body.velocity.y > 0.0 \
 				and body.global_position.y < _owner_2d.global_position.y:
 			continue
-		body.take_damage()
+		body.take_damage(1, HurtCause.of(stats))
 		return
 
 
 func _hurt(body: Node) -> void:
 	if not _session().active or body.is_multiplayer_authority():
-		body.take_damage()
+		body.take_damage(1, HurtCause.of(stats))
 	else:
 		body.rpc_id(body.get_multiplayer_authority(), &"remote_hurt")
 

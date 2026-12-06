@@ -47,5 +47,14 @@ find_godot() {
 		return 0
 	fi
 
+	# On Windows, `bash` typed into PowerShell is usually WSL's, not Git Bash —
+	# a Linux that cannot see C:/tools and has no Godot of its own. "No Godot
+	# found" is true there and useless; say what actually happened instead.
+	if grep -qi microsoft /proc/version 2>/dev/null; then
+		printf '%s\n' \
+			"This is WSL's bash, not Git Bash: it cannot see the Windows Godot." \
+			"From PowerShell, name Git Bash explicitly:" \
+			"  & 'C:\\Program Files\\Git\\bin\\bash.exe' <the same script and arguments>" >&2
+	fi
 	return 1
 }

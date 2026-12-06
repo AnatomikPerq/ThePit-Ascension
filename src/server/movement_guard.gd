@@ -116,9 +116,9 @@ func _act(peer: ServerPeer, problem: String) -> void:
 		% [peer.name_text(), problem])
 	match action:
 		"warn":
-			server.hub_notice(peer.peer_id,
-				"THE SERVER DOES NOT BELIEVE WHERE YOUR CLIMBER IS")
+			server.hub_notice(peer.peer_id, NetText.make(&"movement_doubted"))
 		"kick":
-			server.kick(peer.peer_id, "the movement guard: %s" % problem)
+			server.kick(peer.peer_id, NetText.make(&"kicked_movement", {},
+				"the movement guard: %s" % problem))
 		_:
 			pass # "log" — the warning above is the whole action

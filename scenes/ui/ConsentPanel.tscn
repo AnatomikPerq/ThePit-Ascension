@@ -1,0 +1,92 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/ui/consent_panel.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
+
+[node name="ConsentPanel" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+first_focus = NodePath("Frame/Box/Buttons/NoBtn")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.01, 0.03, 0.82)
+
+[node name="Frame" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -256.0
+offset_right = 460.0
+offset_bottom = 256.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"HazardPanel"
+
+[node name="Box" type="VBoxContainer" parent="Frame"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Frame/Box"]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "SHARE YOUR RUNS?"
+horizontal_alignment = 1
+
+[node name="Why" type="Label" parent="Frame/Box"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+text = "WHEN A RUN ENDS, THE GAME CAN SEND A SHORT REPORT OF IT. IT SHOWS WHERE THE PIT IS UNFAIR."
+autowrap_mode = 2
+
+[node name="Sent" type="Label" parent="Frame/Box"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+text = "SENT: THE PIT'S SEED, YOUR CLIMBER, THE MODE AND HOW MANY CLIMBED, HOW FAR YOU GOT, HOW IT ENDED AND THE HEARTS LEFT, WHAT HURT YOU, SCORE, KILLS, BEST COMBO, HOW LONG IT TOOK, WHICH UPGRADES YOU WERE OFFERED AND WHICH YOU PICKED, KEYBOARD OR GAMEPAD, AND WHICH BUILD."
+autowrap_mode = 2
+
+[node name="NotSent" type="Label" parent="Frame/Box"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+text = "NOT IN IT: YOUR NAME, YOUR ACCOUNT, OR ANYTHING THAT IDENTIFIES YOU OR THIS COMPUTER."
+autowrap_mode = 2
+
+[node name="Later" type="Label" parent="Frame/Box"]
+custom_minimum_size = Vector2(840, 0)
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "YOU CAN CHANGE THIS ANY TIME IN SETTINGS."
+autowrap_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Frame/Box"]
+layout_mode = 2
+size_flags_vertical = 10
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="NoBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+text = "DON'T SHARE"
+
+[node name="YesBtn" type="Button" parent="Frame/Box/Buttons"]
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+text = "SHARE"

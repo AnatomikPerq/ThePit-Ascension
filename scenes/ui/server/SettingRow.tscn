@@ -11,6 +11,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="KeyLabel" type="Label" parent="Head"]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.8, 0.3, 1)
@@ -22,6 +23,7 @@ text = "(restart)"
 visible = false
 
 [node name="Description" type="Label" parent="."]
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Hint"
 autowrap_mode = 3
@@ -31,10 +33,12 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="TextEdit" type="LineEdit" parent="Editor"]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(420, 40)
 layout_mode = 2
 
 [node name="ChoiceEdit" type="OptionButton" parent="Editor"]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(260, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16

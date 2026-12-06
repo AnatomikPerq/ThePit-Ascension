@@ -77,7 +77,7 @@ func pending_count() -> int:
 func _on_peer_authenticating(peer_id: int) -> void:
 	var address := server.address_of(peer_id)
 	var refusal := server.gatekeeper_refusal(peer_id, address)
-	if refusal != "":
+	if not refusal.is_empty():
 		_deny(peer_id, refusal)
 		return
 	var record := Pending.new()
@@ -113,11 +113,12 @@ func _on_peer_authentication_failed(peer_id: int) -> void:
 func _on_auth_message(peer_id: int, data: PackedByteArray) -> void:
 	var record: Pending = _pending.get(peer_id)
 	if record == null:
-		_deny(peer_id, "handshake out of order")
+		_deny(peer_id, NetText.make(&"handshake_out_of_order"))
 		return
 	var message := NetProtocol.decode(data)
 	if message.is_empty():
-		_deny(peer_id, "that is not a %s client" % NetProtocol.GAME_ID)
+		_deny(peer_id, NetText.make(&"wrong_game", {},
+			"that is not a %s client" % NetProtocol.GAME_ID))
 		return
 	match record.step:
 		Step.WAITING_IDENT:
@@ -125,27 +126,28 @@ func _on_auth_message(peer_id: int, data: PackedByteArray) -> void:
 		Step.WAITING_PROOF:
 			_on_proof(record, message)
 		_:
-			_deny(peer_id, "handshake out of order")
+			_deny(peer_id, NetText.make(&"handshake_out_of_order"))
 
 
 # ── Step 1: their build and their intent ────────────────────────────────────
 func _on_ident(record: Pending, message: Dictionary) -> void:
-	if StringName(message.get("t", "")) != NetProtocol.MSG_IDENT:
-		_deny(record.peer_id, "handshake out of order")
+	if StringName(str(message.get("t", ""))) != NetProtocol.MSG_IDENT:
+		_deny(record.peer_id, NetText.make(&"handshake_out_of_order"))
 		return
 	if server.settings.get_bool("protection/enforce_build_match"):
 		var problem := NetProtocol.incompatibility(
 			int(message.get("proto", 0)), str(message.get("content", "")),
-			StringName(message.get("game", "")), false)
-		if problem != "":
-			server.logger.warn("auth", "%s refused: %s" % [record.address, problem])
+			StringName(str(message.get("game", ""))), false)
+		if not problem.is_empty():
+			server.logger.warn("auth", "%s refused: %s"
+				% [record.address, NetText.english(problem)])
 			_deny(record.peer_id, problem)
 			return
 
 	record.intent = StringName(message.get("intent", NetProtocol.INTENT_GUEST))
 	record.display_name = str(message.get("name", "")).strip_edges()
 	var refusal := _check_name(record)
-	if refusal != "":
+	if not refusal.is_empty():
 		_deny(record.peer_id, refusal)
 		return
 	_route_intent(record, message)
@@ -168,13 +170,13 @@ func _route_intent(record: Pending, message: Dictionary) -> void:
 
 func _as_guest(record: Pending, mode: String) -> void:
 	if mode == NetProtocol.AUTH_ACCOUNT:
-		_deny(record.peer_id, "THIS SERVER NEEDS AN ACCOUNT — REGISTER OR LOG IN")
+		_deny(record.peer_id, NetText.make(&"account_required"))
 		return
 	# A guest may not wear a registered player's name. Without this, "admin"
 	# walks in as a guest and everybody in chat believes them.
 	var prefixed := server.settings.get_text("auth/guest_prefix") + record.display_name
 	if server.accounts.exists(record.display_name) or server.accounts.exists(prefixed):
-		_deny(record.peer_id, "THAT NAME IS REGISTERED — LOG IN INSTEAD")
+		_deny(record.peer_id, NetText.make(&"name_registered"))
 		return
 	_accept(record, Account.guest_for(prefixed))
 
@@ -187,7 +189,7 @@ func _as_guest(record: Pending, mode: String) -> void:
 func _begin_login(record: Pending) -> void:
 	if _login_limit.remaining(record.address) < 1.0:
 		server.logger.warn("auth", "%s is trying too many logins" % record.address)
-		_deny(record.peer_id, "TOO MANY ATTEMPTS — WAIT A MINUTE")
+		_deny(record.peer_id, NetText.make(&"too_many_attempts"))
 		return
 	record.account = server.accounts.find(record.display_name)
 	# An unknown name gets a challenge too, built from the server's own secret so
@@ -208,15 +210,15 @@ func _begin_login(record: Pending) -> void:
 
 func _begin_registration(record: Pending, message: Dictionary) -> void:
 	if not server.settings.get_bool("auth/allow_registration"):
-		_deny(record.peer_id, "THIS SERVER IS NOT TAKING NEW ACCOUNTS")
+		_deny(record.peer_id, NetText.make(&"registration_closed"))
 		return
 	var token := server.settings.get_text("auth/registration_token")
 	if token != "" and str(message.get("token", "")) != token:
 		server.logger.warn("auth", "%s tried to register without the token" % record.address)
-		_deny(record.peer_id, "THIS SERVER NEEDS AN INVITE TOKEN TO REGISTER")
+		_deny(record.peer_id, NetText.make(&"token_required"))
 		return
 	if server.accounts.exists(record.display_name):
-		_deny(record.peer_id, "THAT NAME IS TAKEN")
+		_deny(record.peer_id, NetText.make(&"name_taken"))
 		return
 	record.salt = NetCrypto.new_salt()
 	record.iterations = server.settings.get_int("auth/pbkdf2_iterations")
@@ -231,8 +233,8 @@ func _begin_registration(record: Pending, message: Dictionary) -> void:
 
 # ── Step 2: the proof ───────────────────────────────────────────────────────
 func _on_proof(record: Pending, message: Dictionary) -> void:
-	if StringName(message.get("t", "")) != NetProtocol.MSG_PROOF:
-		_deny(record.peer_id, "handshake out of order")
+	if StringName(str(message.get("t", ""))) != NetProtocol.MSG_PROOF:
+		_deny(record.peer_id, NetText.make(&"handshake_out_of_order"))
 		return
 	if record.intent == NetProtocol.INTENT_REGISTER:
 		_finish_registration(record, message)
@@ -243,12 +245,12 @@ func _on_proof(record: Pending, message: Dictionary) -> void:
 func _finish_registration(record: Pending, message: Dictionary) -> void:
 	var verifier := NetProtocol.bytes_of(message, "verifier")
 	if verifier.size() != NetCrypto.DIGEST_BYTES:
-		_deny(record.peer_id, "REGISTRATION FAILED")
+		_deny(record.peer_id, NetText.make(&"registration_failed"))
 		return
 	# Re-check under the lock of the same frame: two people registering the same
 	# name at once both passed the earlier check.
 	if server.accounts.exists(record.display_name):
-		_deny(record.peer_id, "THAT NAME IS TAKEN")
+		_deny(record.peer_id, NetText.make(&"name_taken"))
 		return
 	var account := Account.new()
 	account.name = record.display_name
@@ -282,7 +284,7 @@ func _finish_login(record: Pending, message: Dictionary) -> void:
 		_login_limit.allow(record.address)
 		server.logger.info("auth", "%s failed to log in as '%s'"
 			% [record.address, record.display_name])
-		_deny(record.peer_id, "WRONG NAME OR PASSWORD")
+		_deny(record.peer_id, NetText.make(&"wrong_password"))
 		return
 	_accept(record, record.account)
 
@@ -320,12 +322,17 @@ func _accept(record: Pending, account: Account) -> void:
 	(multiplayer as SceneMultiplayer).complete_auth(record.peer_id)
 
 
-## Refuse, with a sentence the player can read. The message is sent BEFORE the
+## Refuse, with a reason the player can read. The message is sent BEFORE the
 ## disconnect so that "you are banned until Tuesday" reaches them — a bare
 ## dropped connection is indistinguishable from the server being down, and every
 ## player who gets one asks about it.
-func _deny(peer_id: int, reason: String) -> void:
-	_send(peer_id, {"t": NetProtocol.MSG_DENY, "reason": reason})
+##
+## `reason` is a NetText message. It goes out as `code` and `args` for the client
+## to word in its own language, with the English under the old `reason` key so
+## that a client one protocol behind can still read why it was turned away.
+func _deny(peer_id: int, reason: Dictionary) -> void:
+	_send(peer_id, {"t": NetProtocol.MSG_DENY, "reason": NetText.english(reason),
+		"code": reason.get("code", ""), "args": reason.get("args", {})})
 	forget(peer_id)
 	server.disconnect_peer_soon(peer_id)
 
@@ -334,18 +341,18 @@ func _send(peer_id: int, message: Dictionary) -> void:
 	(multiplayer as SceneMultiplayer).send_auth(peer_id, NetProtocol.encode(message))
 
 
-func _check_name(record: Pending) -> String:
+func _check_name(record: Pending) -> Dictionary:
 	var name := record.display_name
 	var low := server.settings.get_int("auth/name_min_length")
 	var high := server.settings.get_int("auth/name_max_length")
 	if name.length() < low or name.length() > high:
-		return "NAMES ARE BETWEEN %d AND %d CHARACTERS" % [low, high]
+		return NetText.make(&"name_length", {"min": low, "max": high})
 	for i in name.length():
 		var code := name.unicode_at(i)
 		# Control characters and spaces make a name that cannot be typed back at
 		# it — every moderation command takes a name as an argument.
 		if code < 33 or code == 127:
-			return "A NAME CANNOT CONTAIN SPACES OR CONTROL CHARACTERS"
+			return NetText.make(&"name_characters")
 	if server.settings.get_list("auth/reserved_names").has(name.to_lower()):
-		return "THAT NAME IS RESERVED"
-	return ""
+		return NetText.make(&"name_reserved")
+	return {}

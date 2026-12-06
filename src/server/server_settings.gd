@@ -52,6 +52,7 @@ func _declare() -> void:
 	_identity()
 	if profile == Profile.DIRECTORY:
 		_listing()
+		_runs()
 		_logging()
 		_storage()
 		return
@@ -361,6 +362,20 @@ func _listing() -> void:
 		+ "on how many of them can be waiting.").with_range(1, 1024))
 	_add(SettingDef.make("listing/request_timeout_seconds", TYPE_FLOAT, 8.0,
 		"And how long one may take before it is closed.").with_range(1.0, 120.0))
+
+
+## Run reports from players who said yes to sharing them (POST /v1/runs). Only
+## the directory takes them; see RunStore for what is kept and what is not.
+func _runs() -> void:
+	_add(SettingDef.make("runs/accept", TYPE_BOOL, true,
+		"Accept run reports from players who agreed to send them. Off, and the "
+		+ "path answers exactly as if it did not exist."))
+	_add(SettingDef.make("runs/per_minute", TYPE_INT, 6,
+		"Run reports accepted from one address per minute. A run takes minutes; "
+		+ "more than this is a script, not a player.").with_range(1, 600))
+	_add(SettingDef.make("runs/max_disk_mb", TYPE_INT, 256,
+		"Ceiling on the disk all stored run reports may take together. Past it new "
+		+ "ones are refused, and that is logged once.").with_range(1, 1048576))
 
 
 func _performance() -> void:

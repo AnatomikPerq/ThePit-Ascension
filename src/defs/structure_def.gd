@@ -20,12 +20,18 @@ extends Resource
 ##   wide the piece is. `WorldProfile.structure_columns()` is the widest that
 ##   fits between the side margins.
 ##
-## What makes one fair is not checked by code, so it is written here instead:
-## the bottom row is how a climber gets IN and the top row is how they get OUT,
-## and both are reached from random ledges that could be anywhere — so spread
-## the bottom row across the width, keep rows no further apart than the weakest
-## first jump (Tessa's, 238 px), and keep the gap between one ledge and the next
-## one up to about four blocks. tools/world_balance.gd measures what came out.
+## What makes one fair: the bottom row is how a climber gets IN and the top row
+## is how they get OUT, and both are reached from random ledges that could be
+## anywhere — so spread the bottom row across the width, keep rows no further
+## apart than the weakest first jump (Tessa's, 238 px), and keep the gap between
+## one ledge and the next one up to about four blocks. Two more that are easy to
+## break by accident: EVERY bottom ledge has a way to the top row (one under a
+## lid is a trap, not an entrance), and no bottom ledge is much wider than five
+## blocks, because a climber who comes up under one has to get round its end.
+##
+## test/world_generation_test.gd flies every drawing in the profile's list with
+## every climber, both ways round, and fails on any of this.
+## tools/world_balance.gd measures what came out in the pit.
 
 ## Stable id, for logs and for the debug overlay. Never shown to a player.
 @export var id: StringName = &""

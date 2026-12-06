@@ -74,7 +74,7 @@ static func _lifecycle(server: PitServer, reg: CommandRegistry) -> void:
 			var problem: Array = []
 			var room := server.rooms.open(args[0], mode, "", seats, "", problem)
 			if room == null:
-				caller.fail(str(problem[0]) if not problem.is_empty()
+				caller.fail(_console_text(problem[0]) if not problem.is_empty()
 					else "could not open it")
 				return
 			# A room opened from the console belongs to the server, so it is not
@@ -102,8 +102,8 @@ static func _lifecycle(server: PitServer, reg: CommandRegistry) -> void:
 		Permissions.ROOM_START,
 		func(caller: CommandCaller, args: PackedStringArray) -> void:
 			var problem := server.rooms.start(args[0].to_int(), 0)
-			if problem != "":
-				caller.fail(problem)
+			if not problem.is_empty():
+				caller.fail(_console_text(problem))
 				return
 			server.broadcast_rooms()
 			caller.say("#%s is climbing" % args[0])
@@ -114,8 +114,8 @@ static func _lifecycle(server: PitServer, reg: CommandRegistry) -> void:
 		Permissions.ROOM_START,
 		func(caller: CommandCaller, args: PackedStringArray) -> void:
 			var problem := server.rooms.restart(args[0].to_int(), 0)
-			if problem != "":
-				caller.fail(problem)
+			if not problem.is_empty():
+				caller.fail(_console_text(problem))
 				return
 			server.broadcast_rooms()
 			caller.say("#%s restarted" % args[0])
@@ -187,3 +187,12 @@ static func _write_field(server: PitServer, room: Room, field: String,
 		_:
 			return "no such field: %s" % field
 	return ""
+
+
+## A room refusal as the console prints it. The refusal is a NetText message,
+## because the same one is sent to players, and its English is a player-facing
+## capitalised sentence; the console has always spoken in lower case, and every
+## room refusal is a fixed sentence with nothing in it a person typed, so
+## lowering it gives back exactly what an operator used to read.
+static func _console_text(problem: Dictionary) -> String:
+	return NetText.english(problem).to_lower()

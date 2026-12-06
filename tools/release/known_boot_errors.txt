@@ -1,0 +1,27 @@
+# ERROR lines the release boot check tolerates. One extended regex per line,
+# matched against the whole log line; blank lines and lines starting with # are
+# ignored.
+#
+# This file is a list of DEBTS, not of exceptions. Every entry needs the reason
+# it is tolerated and what would remove it, and the right number of entries is
+# zero. A tolerated line still appears in the release output, every time, so it
+# cannot quietly become normal. Never add a pattern broad enough to swallow an
+# error from a running game — "ERROR" alone, or anything without "at exit" in
+# it, defeats the whole check.
+
+# Found by the first real run of tools/release.sh, 7 December 2026.
+# The dedicated server and the directory, on `stop`, leave GDScript resources
+# referenced at exit — src/server/setting_def.gd, server_settings.gd,
+# server_log.gd, command_registry.gd, server_command.gd and the five command
+# sets, plus pit_ambience.ogg — and ~160 RefCounted instances. The shape is a
+# reference cycle between ServerSettings and its SettingDefs and between
+# CommandRegistry and the commands it holds; the music stream is the Audio
+# autoload's, which a server never plays. It happens once, at shutdown, after
+# "goodbye." has been logged and everything is saved, so it costs a player
+# nothing; but it is the server's to fix, and when it is fixed this line goes.
+# The game has the smaller half of it: pit_ambience.ogg and its polyphonic
+# playbacks are still referenced at exit ("2 resources still in use"). The
+# Windows game is a GUI-subsystem exe, so that last line often never reaches its
+# redirected stdout and turns up only in the user:// godot.log — which is why
+# the check reads both.
+^ERROR: [0-9]+ resources still in use at exit

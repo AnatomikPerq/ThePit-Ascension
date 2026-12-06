@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_74sdr")
-content_hash = "1f3e4ba1cae893a99f929cefcf9535ef94c6b5e77a09e0826594b88f7d8f4995"
-file_count = 115
-generated_at = "2026-11-26T16:11:30"
+content_hash = "839ec11f84b9cf526b78052260cfb91202c606f81cf15f33f925787daf1fc337"
+file_count = 123
+generated_at = "2026-12-06T23:11:40"
 sources = PackedStringArray("res://src/core", "res://src/defs", "res://src/entities", "res://src/net", "res://src/world", "res://scripts", "res://scenes", "res://data/characters", "res://data/enemies", "res://data/upgrades", "res://data/worlds", "res://data/animations")

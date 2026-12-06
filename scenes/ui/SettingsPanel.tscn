@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/ui/settings_panel.gd" id="1_script"]
 [ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/OptionSlider.tscn" id="3_slider"]
 [ext_resource type="PackedScene" path="res://scenes/ui/OptionToggle.tscn" id="4_toggle"]
+[ext_resource type="PackedScene" path="res://scenes/ui/OptionChoice.tscn" id="5_choice"]
 
 [node name="SettingsPanel" type="Control"]
 process_mode = 3
@@ -35,9 +36,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -460.0
-offset_top = -390.0
+offset_top = -472.0
 offset_right = 460.0
-offset_bottom = 390.0
+offset_bottom = 472.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"HazardPanel"
@@ -56,6 +57,13 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
+
+[node name="Language" parent="Frame/Box/Rows" instance=ExtResource("5_choice")]
+layout_mode = 2
+key = &"language"
+title = "LANGUAGE"
+choices = PackedStringArray("auto", "en", "ru")
+choice_names = PackedStringArray("AUTO", "ENGLISH", "РУССКИЙ")
 
 [node name="Sound" type="Label" parent="Frame/Box/Rows"]
 layout_mode = 2
@@ -114,6 +122,24 @@ title = "FLASHES"
 layout_mode = 2
 key = &"show_fps"
 title = "SHOW FPS"
+
+[node name="Updates" parent="Frame/Box/Rows" instance=ExtResource("4_toggle")]
+layout_mode = 2
+key = &"check_updates"
+title = "CHECK FOR UPDATES"
+
+[node name="ShareRuns" parent="Frame/Box/Rows" instance=ExtResource("4_toggle")]
+layout_mode = 2
+key = &"share_runs"
+title = "SHARE RUN REPORTS"
+on_value = "yes"
+off_value = "no"
+
+[node name="ShareRunsNote" type="Label" parent="Frame/Box/Rows"]
+layout_mode = 2
+theme_type_variation = &"Hint"
+text = "SENDS HOW EACH RUN WENT, TO HELP BALANCE THE PIT. NOTHING ABOUT YOU."
+autowrap_mode = 2
 
 [node name="Buttons" type="HBoxContainer" parent="Frame/Box"]
 layout_mode = 2

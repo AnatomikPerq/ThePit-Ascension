@@ -147,13 +147,13 @@ static func describe(entry: Dictionary) -> String:
 		entry.get("reason", "no reason given"), entry.get("by", "?"), when]
 
 
-## What the refused player is told. It names the reason and, when the operator
-## filled in `server/contact`, where to argue about it.
-static func notice(entry: Dictionary, contact: String) -> String:
-	var until := int(entry.get("until", 0))
-	var text := "YOU ARE BANNED FROM THIS SERVER.\n%s" % entry.get("reason", "No reason given.")
-	if until > 0:
-		text += "\nUNTIL %s" % Time.get_datetime_string_from_unix_time(until, true)
-	if contact != "":
-		text += "\nCONTACT: %s" % contact
-	return text
+## What the refused player is told, as a NetText message. It names the reason
+## and, when the operator filled in `server/contact`, where to argue about it.
+## The reason and the contact are the operator's words and travel as they are;
+## the date travels as a number so the player's game prints it.
+static func notice(entry: Dictionary, contact: String) -> Dictionary:
+	return NetText.make(&"banned", {
+		"reason": str(entry.get("reason", "")),
+		"until": maxi(int(entry.get("until", 0)), 0),
+		"contact": contact,
+	})

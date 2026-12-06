@@ -11,4 +11,4 @@ title = "RAILGUN"
 subtitle = "Right mouse aims it, left mouse fires. The beam bounces."
 effect = 4
 icon = ExtResource("2_icon")
-key_hint = "RMB"
+action = &"attack_alt"

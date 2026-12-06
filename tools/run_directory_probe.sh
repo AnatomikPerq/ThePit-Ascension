@@ -15,10 +15,19 @@
 #     the directory taken out of the path
 #   * the two answers merging into ONE row
 #   * and the badge surviving that merge, having come from the directory
+#   * a valid run report and a malformed one POSTed to the directory, and its
+#     file holding exactly the valid one — with no address and no time in it
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-GODOT="${1:-${GODOT:-godot}}"
+# Run by hand, nobody has said which Godot: find one the way run_tests.sh does,
+# instead of failing on a `godot` that is not on this machine's PATH.
+if [ -n "${1:-}" ]; then
+  GODOT="$1"
+elif [ -z "${GODOT:-}" ]; then
+  source tools/lib/find_godot.sh
+  GODOT="$(find_godot)" || { echo "FAIL: no Godot found — see tools/setup_claude.sh"; exit 1; }
+fi
 DIR_PORT=25921
 SRV_PORT=25920
 DIR_DATA=".probe-directory-data"
@@ -51,7 +60,7 @@ fi
 # ── 2. The directory, for real ──────────────────────────────────────────────
 timeout "$DEADLINE" "$GODOT" --headless --path . -- --directory \
   --set "storage/dir=./$DIR_DATA" --set "listing/port=$DIR_PORT" \
-  --set log/colour=false --set log/level=debug \
+  --set log/colour=false --set log/level=debug --set runs/accept=true \
   </dev/null >"$DIR_LOG" 2>&1 &
 DIR_PID=$!
 sleep 3
@@ -111,10 +120,31 @@ if ! grep -q 'is now bound to' "$DIR_LOG"; then
   fail=1
 fi
 
+# Run reports: the browser posted one good and one broken. What was written
+# down is the assertion, not what was answered — exactly one line, the good one,
+# and nothing in it or in the log about where it came from or at what time.
+RUNS_FILES=$(ls "$DIR_DATA"/runs/runs-*.jsonl 2>/dev/null)
+RUN_LINES=$(cat $RUNS_FILES 2>/dev/null | grep -c .)
+if [ "$RUN_LINES" != "1" ]; then
+  echo "FAIL: the directory stored $RUN_LINES run report line(s), expected exactly 1"
+  fail=1
+elif ! grep -q '"version":"probe"' $RUNS_FILES || ! grep -q '"day":"' $RUNS_FILES; then
+  echo "FAIL: the stored run report is not the probe's, or carries no day"
+  fail=1
+fi
+if [ -n "$RUNS_FILES" ] && grep -qE '127\.0\.0\.1|T[0-9]{2}:[0-9]{2}' $RUNS_FILES; then
+  echo "FAIL: the stored run report carries an address or a time of day"
+  fail=1
+fi
+if grep 'runs' "$DIR_LOG" | grep -q '127\.0\.0\.1'; then
+  echo "FAIL: a log line about a run report names the sender's address"
+  fail=1
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "--- directory log ---"; tail -30 "$DIR_LOG"
   echo "--- server log ---";    tail -30 "$SRV_LOG"
   echo "--- client log ---";    tail -30 "$CLIENT_LOG"
   exit 1
 fi
-echo "directory probe ok: key issued, announce signed and verified, badge in the browser, same server found on the local network, one row"
+echo "directory probe ok: key issued, announce signed and verified, badge in the browser, same server found on the local network, one row, one run report stored and one refused"

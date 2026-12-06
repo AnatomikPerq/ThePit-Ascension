@@ -125,6 +125,9 @@ var _fall_look_now: float = 0.0
 ## surface, or everybody went down). Stops the host simulation and further
 ## milestones.
 var _session_over: bool = false
+## This machine's run, as the report it may become. Only ever told things; it
+## changes nothing here. See RunRecorder.
+var _recorder := RunRecorder.new()
 
 # ── Node references ─────────────────────────────────────────────────────────
 ## This room's score, kills and combo. One per world — see RunLedger for why it
@@ -194,6 +197,7 @@ func _ready() -> void:
 		_strip_presentation()
 		return
 
+	_recorder.begin(self)
 	hud.setup_track(profile.upgrade_fractions, profile.level_count)
 	pause_overlay.set_seed(world_seed)
 	if is_instance_valid(player):
@@ -254,6 +258,10 @@ func _exit_tree() -> void:
 		Fx.effects_root = null
 	if Audio.world_root == self:
 		Audio.world_root = null
+	# Every way of abandoning a run ends with this world leaving the tree —
+	# RESTART, MAIN MENU, a host's restart, a dropped connection — so this is the
+	# one place "left" is said. A run that already ended said what it was then.
+	_recorder.finish("left")
 	Game.release_ledger(run)
 
 
@@ -288,7 +296,11 @@ func _process(delta: float) -> void:
 	_update_revive_prompts()
 
 	if state == GameState.GAME_OVER:
-		if not session.active and Input.is_action_just_pressed("jump"):
+		# Jump is "again", but only while no button holds the focus. On a pad,
+		# jump and accept are the same button: with MAIN MENU focused, the press
+		# that left for the menu used to restart the run on its way out.
+		if not session.active and Input.is_action_just_pressed("jump") \
+				and get_viewport().gui_get_focus_owner() == null:
 			restart()
 		return
 
@@ -541,6 +553,7 @@ func _end_session_wiped() -> void:
 	_leave_spectator()
 	state = GameState.GAME_OVER
 	game_over_screen.get_node(^"Title").text = "EVERYBODY IS DOWN"
+	_recorder.finish("died")
 	_show_end(game_over_screen, _summary())
 
 
@@ -556,14 +569,15 @@ func _end_session(winner_peer: int) -> void:
 	if is_instance_valid(player):
 		player.can_input = false
 	var won := winner_peer == Game.local_peer_id
+	_recorder.finish_session(won or not session.is_versus())
 	if session.is_versus() and not won:
 		state = GameState.GAME_OVER
 		game_over_screen.get_node(^"Title").text = "RACE OVER"
-		_show_end(game_over_screen, _summary("PLAYER %d WON THE RACE" % winner_peer))
+		_show_end(game_over_screen, _summary(tr("PLAYER %d WON THE RACE") % winner_peer))
 	else:
 		state = GameState.VICTORY
 		# In co-op the team's win is everybody's win, whoever touched the top.
-		var headline := "" if won else "PLAYER %d REACHED THE SURFACE FIRST" % winner_peer
+		var headline := "" if won else tr("PLAYER %d REACHED THE SURFACE FIRST") % winner_peer
 		_show_end(victory_screen, _summary(headline, true))
 		Audio.play(&"win")
 		_confetti()
@@ -601,7 +615,7 @@ func _show_upgrade_menu() -> void:
 		return
 	if _my_upgrades.is_empty():
 		run.add_score(SPENT_MILESTONE_BONUS, player.global_position, Color(0.98, 0.8, 0.3))
-		show_notification("EVERYTHING UNLOCKED  ·  +%d" % SPENT_MILESTONE_BONUS)
+		show_notification(tr("EVERYTHING UNLOCKED  ·  +%d") % SPENT_MILESTONE_BONUS)
 		Audio.play(&"upgrade")
 		return
 	if _my_upgrades.size() == 1:
@@ -620,6 +634,9 @@ func _show_upgrade_menu() -> void:
 func _apply_upgrade(def: UpgradeDef) -> void:
 	if def == null or not is_instance_valid(player):
 		return
+	# Before the erase: what is still in the pool is exactly what the menu showed
+	# (or the one thing granted without asking).
+	_recorder.took(def, _my_upgrades)
 	_my_upgrades.erase(def)
 	match def.effect:
 		UpgradeDef.Effect.EXTRA_JUMP:
@@ -638,7 +655,9 @@ func _apply_upgrade(def: UpgradeDef) -> void:
 			hud.build_hp_bar(player.max_health, player.health)
 			Audio.play(&"heal")
 	hud.ability_unlocked(def)
-	show_notification("UNLOCKED: %s" % def.title)
+	# A line with something formatted into it cannot be looked up by the label
+	# that shows it, so it is translated here; plain lines are left to the label.
+	show_notification(tr("UNLOCKED: %s") % tr(def.title))
 
 
 func _close_upgrade_menu() -> void:
@@ -811,6 +830,7 @@ func _summary(headline: String = "", won: bool = false, keep: bool = true) -> Ru
 
 func _show_victory() -> void:
 	run.add_score(2000)
+	_recorder.finish("won")
 	_show_end(victory_screen, _summary("", true))
 	Audio.play(&"win")
 	_confetti()
@@ -929,6 +949,7 @@ func _on_session_closed(_reason: String) -> void:
 
 func _on_player_died() -> void:
 	state = GameState.GAME_OVER
+	_recorder.finish("died")
 	_show_end(game_over_screen, _summary())
 
 

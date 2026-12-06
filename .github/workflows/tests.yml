@@ -1,0 +1,124 @@
+# The full verification pass, on every push and pull request to main.
+#
+# It runs the same `bash tools/run_tests.sh` a developer runs (CLAUDE.md §5) —
+# not a CI-flavoured subset — so "green here" and "green on my machine" mean the
+# same thing. Everything in it is headless; the two harnesses that need a GPU
+# (visual_check, gauge_probe) are not in run_tests.sh and are not here either.
+#
+# What a bare ubuntu runner lacks, and why that is fine: no .venv (gdlint is the
+# editor hook, not part of the suite), no Aseprite (sprites are committed PNGs;
+# the few .aseprite files under new_textures/ fail to import and nothing loads
+# them), no godot-mcp Node server (it only bridges a running editor). The suite
+# itself needs bash, coreutils `timeout`, grep, sed and mktemp — all present.
+
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A newer push to the same branch makes the older run's answer irrelevant.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.1-stable
+  # From the official SHA512-SUMS for 4.7.1. Pinned so a replaced asset is a
+  # red build rather than a different engine quietly running the suite.
+  GODOT_SHA512: 4ccdab7a48eeccbe8819a2fc1f6262f8d72065d98601bcb3743fcbd7ebd39f373758a788ee3293a05ec5b2c48538266c437404312e372225cd2df273945a2de9
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # The suite is about ten minutes locally; the probes each carry their own
+    # deadline, and this is the one above all of them.
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64-${{ env.GODOT_SHA512 }}
+
+      - name: Fetch Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          mkdir -p ~/godot
+          curl -fsSL --retry 3 -o "/tmp/$zip" \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/$zip"
+          echo "${GODOT_SHA512}  /tmp/$zip" | sha512sum -c -
+          unzip -q "/tmp/$zip" -d ~/godot
+          mv ~/godot/"Godot_v${GODOT_VERSION}_linux.x86_64" ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Point the suite at it
+        run: |
+          echo "GODOT=$HOME/godot/godot" >> "$GITHUB_ENV"
+          "$HOME/godot/godot" --version
+
+      # The import below is an EDITOR-mode run, and godot_mcp loaded by one
+      # injects three autoloads and tries to bind a WebSocket port. Nothing on a
+      # runner wants either. This edits the checkout only.
+      - name: Drop godot_mcp from the enabled plugins
+        run: |
+          sed -i -E \
+            -e 's#"res://addons/godot_mcp/plugin\.cfg", *##' \
+            -e 's#, *"res://addons/godot_mcp/plugin\.cfg"##' \
+            -e 's#"res://addons/godot_mcp/plugin\.cfg"##' \
+            project.godot
+          ! grep -n 'godot_mcp/plugin.cfg' project.godot
+
+      # A clone has no .godot/, so no class_name resolves until an editor-mode
+      # import builds the class cache. The first pass after new assets can die
+      # partway and the second completes (tools/setup_claude.sh says the same),
+      # so: up to three, and success is the cache existing, not an exit code.
+      - name: Import the project
+        run: |
+          for attempt in 1 2 3; do
+            "$GODOT" --headless --path . --import > "import-$attempt.log" 2>&1 || true
+            if [ -f .godot/global_script_class_cache.cfg ]; then
+              echo "imported in $attempt pass(es)"; exit 0
+            fi
+          done
+          echo "::error::import never produced .godot/global_script_class_cache.cfg"
+          tail -40 import-*.log
+          exit 1
+
+      - name: bash tools/run_tests.sh
+        run: bash tools/run_tests.sh
+
+      # run_tests.sh regenerates the protocol stamp and only SAYS so, because
+      # locally the right response is to commit it. Here nobody is there to
+      # read it, and a pushed commit with a stale stamp ships clients no server
+      # accepts — so it is a failure. generated_at always moves; the hash is
+      # the part that matters.
+      - name: The committed protocol stamp is current
+        run: |
+          if git diff -U0 -- data/net/protocol_stamp.tres | grep -q '^[-+]content_hash'; then
+            echo "::error::data/net/protocol_stamp.tres is stale. Run bash tools/run_tests.sh locally and commit the stamp it writes."
+            git diff -- data/net/protocol_stamp.tres
+            exit 1
+          fi
+
+      - name: Upload the GdUnit report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdunit-report
+          path: |
+            reports/
+            import-*.log
+          if-no-files-found: ignore
+          retention-days: 14

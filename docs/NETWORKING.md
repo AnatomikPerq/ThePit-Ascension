@@ -97,7 +97,9 @@ world simulation run here" — true solo and on the host.
 | Restarting a shared run | **server** decides | `Net.restart_session()` → `_begin_run(mode, new seed, roster)` on every machine |
 | Which run an avatar is reporting from | **client** (owner) | `run_seed` on Player, replicated ALWAYS alongside `position`; the host awards nothing to an avatar whose seed is not this run's |
 | Player-vs-player collision (race) | **client** (each machine's own physics) | nothing crosses the wire — rivals are already synced bodies, and each machine adds the PLAYER bit to its own avatar's mask |
-| Player-vs-player damage (race) | **client** (the victim) | the victim's HurtBox sees the rival's already-replicated attack hitbox locally; a dash-stomp sends `remote_hurt` to the victim's machine |
+| Player-vs-player damage (race) | **client** (the victim) | the victim's HurtBox sees the rival's already-replicated attack hitbox locally |
+| A dash-stomp on a rival (race) | **client** (the attacker sees the landing; the victim takes the heart) | `remote_hurt` through `NetSession.to_owner`: straight to the victim peer-to-peer, through the server on a dedicated one, which checks it before passing it on |
+| What a server tells a player | **server** chooses the code | `{code, args, text}`; the client words it in its own language — see [below](#what-a-server-says-is-a-code-not-a-sentence) |
 | World geometry | deterministic everywhere | never transported — rebuilt from the seed |
 | Moving platforms | deterministic everywhere | pure function of ticks-since-ready at 120 Hz |
 | Cosmetics (shake, particles, popups, sounds) | **local, always** | fired from replicated events, never replicated as state |
@@ -171,12 +173,34 @@ neither: teammates pass through each other and cannot do each other harm.
   it was hit.
 - **Dash-stomp.** Coming down on a rival while dashing reads the collision
   from `move_and_slide`, applies the rebound locally, and sends `remote_hurt`
-  to the victim's machine.
+  to the victim's machine through `NetSession.to_owner`. Peer-to-peer that is a
+  plain `rpc_id` to the victim. On a dedicated server it cannot be — clients
+  there are connected to the server and to nobody else, and
+  `network/relay_between_clients` stays off — so the attacker addresses the
+  server, and the server passes it on behind `NetSession.relay_to_owner`: the
+  mirror image of `broadcast` + `from_owner`, with one addressee. The victim
+  receives it from peer 1, takes the heart on its own machine and plays its own
+  hurt. Until this existed the request went nowhere on a server: the attacker
+  bounced and the rival lost nothing. `tools/run_roommate_probe.sh` runs a race
+  on a real server and requires the heart to arrive over the wire on the
+  victim's machine.
 - **Trust.** `remote_hurt` accepts the host for world hazards, and in a race
   any peer, because a rival's stomp is resolved on the rival's machine. Peers
   in a session are trusted — the same assumption that already lets a client
   tell the host where it moved. This game is played with people you gave your
   address to.
+  A dedicated server is the exception, because it relays for strangers and
+  must not become a way to take hearts from anyone in any room. It forwards a
+  stomp only from a client of the room, about another member of the same room,
+  in a race, from a climber who is up onto one who is up, at most once per
+  sender per half second (`NetSession.RELAY_MIN_GAP_TICKS`), and only when its
+  own picture of the two avatars has the attacker roughly on top of the victim
+  (`STOMP_RELAY_*` in `scripts/player.gd`: generous, because both pictures are a few packets
+  old and a dash covers 30 px a tick). That last check is a tripwire in the
+  spirit of the movement guard — it stops a client claiming hits across the pit,
+  not a close call, which stays the attacker's to judge like every other race
+  contact. A refusal is announced on `NetSession.relay_refused` for the server
+  to log.
 
 ## Known limitations (accepted, documented)
 
@@ -193,16 +217,16 @@ neither: teammates pass through each other and cannot do each other harm.
   position, so on a bad connection the attacker can see a hit the victim
   never takes. The alternative — the attacker deciding — puts someone else's
   lag on your health bar, which is the trade this whole model refuses.
-- **On a dedicated server, a dash-stomp on a rival's head in a race does not
-  cost them a heart.** That one request goes straight from the attacker's
-  machine to the victim's (`remote_hurt`), and clients on a server are connected
-  to the server and to nobody else. Strikes, shockwaves and beams are not
-  affected — the victim's own machine sees those hitboxes, which the server
-  already passes on. The fix is the same shape as `from_owner`: send to the
-  server, let it pass the request to the avatar's owner. It is not done because
-  nothing here can check it yet — no probe runs a race on a server — and network
-  code nobody has seen working is how the server came to be unable to tell an
-  avatar's own machine anything at all (CLAUDE.md §7, the last entry).
+  The dash-stomp is the one exception, and knowingly: it is read off the
+  attacker's own `move_and_slide` collision, which only the attacker's machine
+  has, so the attacker decides and the victim's machine only applies it.
+- On a dedicated server that stomp is passed on only if the server's picture
+  has the attacker roughly on top of the victim. Both pictures are a few
+  packets old, so the window is wide (`STOMP_RELAY_*`), but a stomp from a
+  client whose position the server has not heard for a long while can still be
+  refused — the attacker bounces, the rival keeps the heart, and the server
+  logs why. A stomp that never arrives is a cheaper mistake than a server
+  that passes on a hit from across the pit.
 - Restarting a session logs one `ERR_UNAUTHORIZED … on_despawn_receive` on
   each client. Every machine drops the old world at once, and the host's
   spawners announce the enemies they lose on the way out; those packets land
@@ -271,6 +295,40 @@ anybody is in. Avatar movement is still **client-authoritative** —
 `protection/movement_guard` is a tripwire on it and deliberately not a wall, for
 the reason set out in [SERVER.md](SERVER.md#what-the-movement-guard-is-not).
 
+### What the server passes on between clients
+
+Clients on a dedicated server are connected to the server and to nobody else,
+and `network/relay_between_clients` stays off, so that nothing a stranger sends
+reaches another player without this server having received and judged it.
+Peer-to-peer none of this exists: every client is connected to the host and the
+engine relays for it. Everything that has to go from one player's machine to
+another's therefore goes through the server explicitly, in three shapes:
+
+| From → to | How | Examples |
+| :--- | :--- | :--- |
+| owner → everyone else in the room | the avatar's second synchronizer, `Echo`, owned by peer 1 | position, animation, health |
+| owner → everyone else in the room | `broadcast` from the owner; the RPC is `any_peer` behind `NetSession.from_owner`, which forwards it | strike, shot, shockwave, going down, standing up, paying for a revive |
+| one client → another's owner | `NetSession.to_owner` from the sender; the RPC is guarded by `NetSession.relay_to_owner`, which forwards it | a dash-stomp on a rival (`remote_hurt`) |
+
+The first two carry what an owner says about its own avatar, so the only check
+they need is that it came from the owner. The third is different in kind: it is
+somebody telling a climber they were hurt. So `relay_to_owner` refuses — and
+`NetSession.relay_refusal` says why, as a pure function the suites can ask
+without a socket — anything not from a client of the room, anything for
+somebody outside it, anything from the owner about itself, and more than one
+message of a kind per sender per `RELAY_MIN_GAP_TICKS`. The method adds what
+only it knows through a `vet` callable; for the stomp that is
+`Player._believe_rival_stomp` (a race, both climbers up, the attacker on top of
+the victim in the server's own picture). A refusal is emitted on
+`NetSession.relay_refused`; `RoomManager` writes it to the server log at debug
+level and does nothing else, because the check is a tripwire and what to do
+about a pattern is an operator's decision ([SERVER.md](SERVER.md#the-relay-line-in-the-log)).
+
+`relays_here()` is what makes the server the relay: a machine with room id not
+0, peer id 1, and not a member of its own room. A peer-to-peer host is a member
+of its room, and a client relays for nobody — a client handed somebody else's
+message has simply received something that was not for it, and says nothing.
+
 ### Finding a server in the first place
 
 Two paths, neither of which is game traffic and neither of which any of the
@@ -304,15 +362,116 @@ mismatch is refused before it can become a desync. This is the single most
 important operational rule the server adds and it has its own section in
 [SERVER.md](SERVER.md#the-rule-the-server-moves-with-the-game).
 
+## What a server says is a code, not a sentence
+
+Protocol 5. Everything a dedicated server tells a player — why a connection was
+refused, a notice, why they were kicked, a system line in chat — used to be a
+finished English sentence the client printed. That cannot be translated: the
+server does not know what language each player reads, and must not be the
+place that decides. So the wire carries a message:
+
+```
+{"code": "room_full", "args": {}, "text": "THAT ROOM IS FULL"}
+```
+
+and the client words `code` + `args` with a template from its own catalogue,
+through `NetText.words()` (`src/net/net_text.gd`). `text` is the server's
+English: what the server logs, and the fallback for a code this build has never
+heard of, which is what a newer server sends.
+
+Where it travels:
+
+| Message | Shape |
+| :--- | :--- |
+| a refusal in the handshake | `MSG_DENY` gained `code` and `args`, and kept `reason` as the English — under the name it always had, so a client one protocol older still reads why it was turned away, which for a protocol mismatch is the one sentence it most needs |
+| a notice, a kick | `Hub.server_notice` / `Hub.server_kicked` take the message where they took a String. They are untyped on purpose: what arrives is checked by `NetText`, and a malformed one is shown as its fallback rather than being an engine error about a call nobody can see. The `notice` and `kicked` signals emit it already worded, so nothing listening has to know codes exist |
+| a system line in chat | the entry carries `code` and `args` beside `text`, so a line is worded in each reader's language — including when the room's backlog replays it later |
+| the client's own status line | never sent; `NetText.local()` words it with the same catalogue (`link_*`, `connection_failed`, `host_left`) |
+
+Peer-to-peer there is nothing to send: a host never refuses anybody in words,
+and the two things a client can be told — the host left, the connection failed
+— are worded on the client by `NetText.local()`.
+
+`NetProtocol.incompatibility()` returns a message, not a String. Its `args` are
+always from the CLIENT's chair, whichever side made the check, because a client
+is the only thing that words them; its English is from the checker's chair,
+because that is what the checker's log should say. After a refusal,
+`ServerLink.deny_code` and `deny_args` hold the code and its checked arguments
+(`&""` for a code this build does not know), set before `state_changed` fires, so
+that the updater can branch on `protocol_mismatch` and `client_older` — "would
+updating THIS game fix it" — rather than on a sentence.
+
+### Everything off the wire is hostile
+
+A server is a machine the player chose to trust with a game and nothing else, so
+`words()` assumes the message was built to hurt:
+
+- a template is looked up only by a code this build knows, never taken off the
+  wire, so a server cannot make a client format a string it chose. A key with a
+  dot in it (`protocol_mismatch.client_older`) is a wording OF a code, chosen by
+  `_template_key` from the code's own arguments; a server naming one directly
+  gets the fallback;
+- every argument must be exactly what `ARGS` declares for the code — every key
+  present, nothing extra, each of its kind. Text is stripped of control
+  characters and capped at `MAX_ARG_LENGTH`, numbers must be finite and sane, a
+  role must be one of `Permissions.ROLES`, a date must be a plausible one. One
+  wrong argument refuses the whole message, because a server sending arguments a
+  code does not have is not one of ours;
+- substitution is one pass (`_fill`), so an argument that spells `{server}`
+  stays literally that instead of pulling another argument into itself.
+  `String.format()` rescans what it inserted and was rejected for that;
+- anything that fails is shown as the English `text`, cleaned and capped at
+  `MAX_TEXT_LENGTH`, or as a fixed sentence when there is not even that. A plain
+  String — what a protocol-4 server sends — is shown as one, not called
+  unexpected.
+
+### What is not translated
+
+Text an operator wrote is somebody's words, not the game's, and travels as a
+`TEXT` argument shown exactly as written: a kick, ban, warn or shutdown reason
+typed on the console, a room's closing note, the server's name, `server/contact`.
+The MOTD never was a message and is shown as it stands. The one exception is the
+server's own stand-in for an empty reason (`NetText.NO_REASON`), which is filler
+rather than anything a person typed and is worded in the reader's language.
+
+The server's log and its console stay English. `NetText.english()` is how
+server code gets a line out of a message.
+
+### Adding a code
+
+1. Add the English template to `NetText.TEMPLATES`. If the code takes
+   arguments, declare each one and its kind in `NetText.ARGS`; a code missing
+   from `ARGS` takes none. If it needs more than one wording, add a dotted
+   variant key and teach `_template_key` how to choose it.
+2. Add the template as a msgid to `assets/i18n/online.ru.po`, with its Russian
+   and exactly the same `{placeholders}`.
+3. Send it with `NetText.make(&"code", args)` on the server, or word it with
+   `NetText.local(&"code", args)` for something the client says to itself.
+   Never hand-build the dictionary: `make()` asserts the code exists.
+
+`test/net_text_test.gd` holds you to all three: every code has a template and a
+Russian translation with matching placeholders, and every
+`NetText.make(&"…")` / `NetText.local(&"…")` in `src/` and `scripts/` names a code
+in the catalogue — a typo there is an assert in a debug build and a silent
+fallback in an exported one.
+
+A new code needs no `NetProtocol.VERSION` bump — an older client shows its
+English. Changing the arguments of an existing code is different: an older
+client refuses them and silently falls back to English, so give it a new code
+instead. Either way `net_text.gd` is in `src/net`, inside the content
+fingerprint, so a new code means redeploying the server; a corrected
+translation in the PO file does not.
+
 ## Verifying
 
 ```bash
 bash tools/run_net_probe.sh        # part of tools/run_tests.sh
 bash tools/run_server_probe.sh     # ditto
+bash tools/run_roommate_probe.sh   # ditto
 bash tools/run_directory_probe.sh  # ditto
 ```
 
-boots a real headless host and client over a localhost socket and asserts:
+The first of them boots a real headless host and client over a localhost socket and asserts:
 identical world hash from the shared seed, both avatars present with the
 right authorities on both machines, host-spawned enemies mirrored to the
 client, a host-credited kill visible in the client's run mirror, and a host
@@ -355,10 +514,36 @@ room separately, chat that does not carry between rooms, the admin path over the
 game socket, the refusals an ordinary player gets, and no replication errors in
 either client log.
 
+`tools/run_roommate_probe.sh` is the other half: a dedicated server and two
+clients in the SAME room — which the server probe avoids on purpose, and so
+cannot see whether two players in one room see each other. It runs twice, each
+pass with a fresh server. In the **co-op** pass each client walks and swings and
+must see the other do it, and the server drops an oil canister on each, whose
+heart has to arrive on that client's own machine. In the **race** pass the host
+dash-stomps the mate, and the mate has to lose a heart on its own machine
+through the server's relay. Any "cannot see this node" line in any of the three
+logs fails either pass: a refused `rpc_id` is an error line and nothing on any
+screen, which is how the server once lost the ability to tell an avatar's owner
+anything without one check failing.
+
+The race pass counts only a heart lost INSIDE an RPC — `take_damage` running
+with a non-zero `get_remote_sender_id()`. Its first version counted any lost
+heart, and passed with the relay turned off: an enemy at the bottom of the pit
+wandered into the victim and took one locally. Neither the attacker's rebound
+(local whether or not anything travelled) nor the victim's puppet on the
+attacker's screen (health lives with the owner) can tell the fix from the bug.
+
 `test/net_session_test.gd` pins the mode semantics (co-op = shared victory,
-race = one winner, ending stops the simulation).
+race = one winner, ending stops the simulation) and the relay's rules as a pure
+function: only a dedicated server relays, never for strangers or from an owner
+about itself, and at most once per sender per message per `RELAY_MIN_GAP_TICKS`.
 `test/versus_test.gd` pins what race mode changes and, just as importantly,
-what co-op and solo must not notice.
+what co-op and solo must not notice — and asks `_believe_rival_stomp` directly
+what the server will and will not pass on.
+`test/protocol_test.gd` pins the refusal messages, from both chairs, and that a
+refusal survives the handshake encoding with its English still under `reason`;
+`test/net_text_test.gd` pins everything in [the section
+above](#what-a-server-says-is-a-code-not-a-sentence).
 
 The probe's world hash folds moving platforms back to the position they were
 authored at. Their live position is a function of how many physics ticks that

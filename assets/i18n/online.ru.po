@@ -1,0 +1,661 @@
+# Russian: online. The msgid is the English text exactly as the game shows it.
+#
+# The online surfaces: the multiplayer browser and its rows, connecting to a
+# server, the server lobby and its rooms, chat chrome, the admin panel's
+# chrome, the peer-to-peer lobby — and every message a server sends, which
+# arrives as a code and is worded from the templates in src/net/net_text.gd.
+#
+# Uses the glossary at the top of ui.ru.po. Terms only this file needs:
+#   server         сервер             room          комната
+#   account        аккаунт            guest         гость
+#   log in         войти              register      зарегистрироваться
+#   invite token   инвайт             staff         администрация
+#   kick / ban     кик / бан          mute          мут
+#   spectator      зритель            badge         значок
+#   build          сборка             protocol      протокол
+#
+# Command names and command output in the admin console stay English — an
+# operator types them back. Strings already in ui.ru.po (MULTIPLAYER, BACK,
+# START, RESTART, SETTINGS, NAME, CHARACTER: %s, the end-screen headlines and
+# the session notices) are NOT repeated here: one msgid, one translation.
+#
+# A template's {placeholders} must survive translation exactly;
+# test/net_text_test.gd fails when one goes missing.
+msgid ""
+msgstr ""
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# ── The multiplayer browser ───────────────────────────────────────────────────
+
+msgid "Servers on the internet, servers on your own network, and the ones you saved.\nA badge next to a name is a server the developer has checked — hover it to read why."
+msgstr "Серверы в интернете, в твоей сети и сохранённые тобой.\nЗначок у имени — сервер, проверенный разработчиком. Наведи на него, чтобы узнать почему."
+
+msgid "REFRESH"
+msgstr "ОБНОВИТЬ"
+
+msgid "filter by name, address, region or tag"
+msgstr "фильтр: имя, адрес, регион или тег"
+
+msgid "VERIFIED ONLY"
+msgstr "ПРОВЕРЕННЫЕ"
+
+msgid "LOOKING…"
+msgstr "ПОИСК…"
+
+msgid "LOOKING ON THIS NETWORK…"
+msgstr "ПОИСК В ТВОЕЙ СЕТИ…"
+
+msgid "CONNECT BY ADDRESS"
+msgstr "ВВЕСТИ АДРЕС"
+
+msgid "OPEN MY OWN GAME"
+msgstr "СОЗДАТЬ ИГРУ"
+
+msgid "BACK  (ESC)"
+msgstr "НАЗАД  (ESC)"
+
+msgid "NOTHING MATCHES.\nClear the filter to see everything found."
+msgstr "НИЧЕГО НЕ ПОДХОДИТ.\nОчисти фильтр, чтобы увидеть всё найденное."
+
+msgid "NO SERVERS ANSWERED.\nOpen one of your own below, or connect to an address somebody gave you."
+msgstr "НИ ОДИН СЕРВЕР НЕ ОТВЕТИЛ.\nСоздай свою игру ниже или подключись по адресу, который тебе дали."
+
+msgid "No server list is configured in this build. The browser still finds servers on your own network, and remembers the ones you have played on. To read a list, set the URL in data/net/directory.tres before exporting — or point one copy of the game at your own with --directory-url."
+msgstr "В этой сборке не настроен список серверов. Браузер всё равно находит серверы в твоей сети и запоминает те, где уже шла игра. Чтобы читать список, укажи URL в data/net/directory.tres перед экспортом — или направь копию игры на свой список через --directory-url."
+
+# ── A server in the browser ───────────────────────────────────────────────────
+
+msgid "OFFICIAL"
+msgstr "ОФИЦИАЛЬНЫЙ"
+
+msgid "PARTNER"
+msgstr "ПАРТНЁР"
+
+msgid "VERIFIED"
+msgstr "ПРОВЕРЕН"
+
+msgid "An official server, run by the developer of the game."
+msgstr "Официальный сервер, его держит разработчик игры."
+
+msgid "A community server the developer vouches for."
+msgstr "Сервер сообщества, за который ручается разработчик."
+
+msgid "The person running this server has been identified by the developer."
+msgstr "Разработчик знает, кто держит этот сервер."
+
+msgid "SAVE"
+msgstr "СОХРАНИТЬ"
+
+msgid "SAVED"
+msgstr "СОХРАНЁН"
+
+msgid "CONNECT"
+msgstr "ПОДКЛЮЧИТЬСЯ"
+
+msgid "OTHER BUILD"
+msgstr "ДРУГАЯ СБОРКА"
+
+msgid "This server is on a different version of the game. Update, or ask whoever runs it to."
+msgstr "На этом сервере другая версия игры. Обнови игру или попроси того, кто держит сервер, обновить его."
+
+msgid "on this network"
+msgstr "в твоей сети"
+
+msgid "saved — no reply"
+msgstr "сохранён — не отвечает"
+
+msgid "account needed"
+msgstr "нужен аккаунт"
+
+# ── Connecting to a server ────────────────────────────────────────────────────
+
+msgid "JOIN A SERVER"
+msgstr "ВХОД НА СЕРВЕР"
+
+msgid "A dedicated server runs several rooms at once and keeps them going\nwhether or not the person who started them is playing."
+msgstr "Выделенный сервер держит сразу несколько комнат, и они работают,\nдаже если тот, кто их открыл, уже не играет."
+
+msgid "ADDRESS"
+msgstr "АДРЕС"
+
+msgid "PASSWORD"
+msgstr "ПАРОЛЬ"
+
+msgid "INVITE"
+msgstr "ИНВАЙТ"
+
+msgid "GUEST"
+msgstr "ГОСТЬ"
+
+msgid "LOG IN"
+msgstr "ВОЙТИ"
+
+msgid "REGISTER"
+msgstr "РЕГИСТРАЦИЯ"
+
+msgid "CONNECT AS A GUEST"
+msgstr "ВОЙТИ КАК ГОСТЬ"
+
+msgid "REGISTER AND CONNECT"
+msgstr "ЗАРЕГИСТРИРОВАТЬСЯ"
+
+msgid "PICK A NAME OF AT LEAST THREE CHARACTERS"
+msgstr "ИМЯ — НЕ КОРОЧЕ ТРЁХ СИМВОЛОВ"
+
+msgid "PASSWORDS ARE AT LEAST EIGHT CHARACTERS"
+msgstr "ПАРОЛЬ — НЕ КОРОЧЕ ВОСЬМИ СИМВОЛОВ"
+
+msgid "COULD NOT START CONNECTING (ERROR %d)"
+msgstr "НЕ УДАЛОСЬ НАЧАТЬ ПОДКЛЮЧЕНИЕ (ОШИБКА %d)"
+
+# ── The server lobby, its rooms and chat ──────────────────────────────────────
+
+msgid "ADMIN  (F8)"
+msgstr "АДМИН  (F8)"
+
+msgid "DISCONNECT"
+msgstr "ОТКЛЮЧИТЬСЯ"
+
+msgid "ROOMS"
+msgstr "КОМНАТЫ"
+
+msgid "No rooms are open yet. Make one below."
+msgstr "Открытых комнат пока нет. Создай свою ниже."
+
+msgid "OPEN A ROOM"
+msgstr "НОВАЯ КОМНАТА"
+
+msgid "room name"
+msgstr "название комнаты"
+
+msgid "SEATS"
+msgstr "МЕСТА"
+
+msgid "password (optional)"
+msgstr "пароль (необязательно)"
+
+msgid "OPEN"
+msgstr "ОТКРЫТЬ"
+
+msgid "IN THIS ROOM"
+msgstr "В КОМНАТЕ"
+
+msgid "CHARACTER"
+msgstr "ПЕРСОНАЖ"
+
+msgid "SPECTATOR: OFF"
+msgstr "НАБЛЮДЕНИЕ: ВЫКЛ"
+
+msgid "SPECTATOR: ON"
+msgstr "НАБЛЮДЕНИЕ: ВКЛ"
+
+msgid "SPECTATOR"
+msgstr "ЗРИТЕЛЬ"
+
+msgid "START CLIMB"
+msgstr "НАЧАТЬ ПОДЪЁМ"
+
+msgid "LEAVE"
+msgstr "ВЫЙТИ"
+
+msgid "CHAT   —   a line starting with / is a command"
+msgstr "ЧАТ   —   строка с / в начале — это команда"
+
+msgid "THAT ROOM HAS A PASSWORD — TYPE IT IN THE FIELD BELOW AND TRY AGAIN"
+msgstr "У КОМНАТЫ ЕСТЬ ПАРОЛЬ — ВВЕДИ ЕГО В ПОЛЕ НИЖЕ И ПОПРОБУЙ СНОВА"
+
+msgid "GIVE THE ROOM A NAME"
+msgstr "НАЗОВИ КОМНАТУ"
+
+msgid "JOIN"
+msgstr "ВОЙТИ"
+
+msgid "WATCH"
+msgstr "СМОТРЕТЬ"
+
+msgid "CO-OP"
+msgstr "КООПЕРАТИВ"
+
+msgid "RACE"
+msgstr "ГОНКА"
+
+msgid "LOBBY"
+msgstr "ОЖИДАНИЕ"
+
+msgid "RUNNING"
+msgstr "В ИГРЕ"
+
+msgid "ENDED"
+msgstr "ЗАКОНЧЕНА"
+
+msgid "PLAYER"
+msgstr "ИГРОК"
+
+msgid "MODERATOR"
+msgstr "МОДЕРАТОР"
+
+msgid "ADMIN"
+msgstr "АДМИН"
+
+msgid "OWNER"
+msgstr "ВЛАДЕЛЕЦ"
+
+# ── The admin panel (chrome only — commands and their output stay English) ────
+
+msgid "SERVER"
+msgstr "СЕРВЕР"
+
+msgid "filter"
+msgstr "фильтр"
+
+msgid "CLOSE  (ESC)"
+msgstr "ЗАКРЫТЬ  (ESC)"
+
+msgid "OVERVIEW"
+msgstr "ОБЗОР"
+
+msgid "PLAYERS"
+msgstr "ИГРОКИ"
+
+msgid "BANS"
+msgstr "БАНЫ"
+
+msgid "ACCOUNTS"
+msgstr "АККАУНТЫ"
+
+msgid "CONSOLE"
+msgstr "КОНСОЛЬ"
+
+msgid "a command — try 'help'"
+msgstr "команда — попробуй 'help'"
+
+msgid "you may not see this"
+msgstr "нет доступа"
+
+msgid "BUILD"
+msgstr "СБОРКА"
+
+msgid "STATUS"
+msgstr "СОСТОЯНИЕ"
+
+msgid "AUTHENTICATION"
+msgstr "ВХОД"
+
+msgid "MOVEMENT GUARD"
+msgstr "ПРОВЕРКА ДВИЖЕНИЯ"
+
+msgid "SHUT DOWN"
+msgstr "ВЫКЛЮЧЕНИЕ"
+
+msgid "everybody is told why first"
+msgstr "сначала всем скажут почему"
+
+msgid "STOP THE SERVER"
+msgstr "ОСТАНОВИТЬ"
+
+msgid "nobody is connected"
+msgstr "никого нет"
+
+msgid "lobby"
+msgstr "лобби"
+
+msgid "room %d"
+msgstr "комната %d"
+
+msgid "MUTED"
+msgstr "В МУТЕ"
+
+msgid "KICK"
+msgstr "КИК"
+
+msgid "MUTE"
+msgstr "МУТ"
+
+msgid "BAN"
+msgstr "БАН"
+
+msgid "no rooms are open"
+msgstr "открытых комнат нет"
+
+msgid "LOCKED"
+msgstr "С ПАРОЛЕМ"
+
+msgid "CLOSE"
+msgstr "ЗАКРЫТЬ"
+
+msgid "nothing matches '%s'"
+msgstr "под '%s' ничего не подходит"
+
+msgid "nobody is banned"
+msgstr "банов нет"
+
+msgid "LIFT"
+msgstr "СНЯТЬ"
+
+msgid "no accounts match"
+msgstr "аккаунтов не найдено"
+
+msgid "%s · best %d · %s"
+msgstr "%s · рекорд %d · %s"
+
+msgid "online"
+msgstr "в сети"
+
+msgid "offline"
+msgstr "не в сети"
+
+msgid "INFO"
+msgstr "ИНФО"
+
+msgid "(restart)"
+msgstr "(перезапуск)"
+
+msgid "APPLY"
+msgstr "ПРИМЕНИТЬ"
+
+msgid "ON"
+msgstr "ВКЛ"
+
+msgid "OFF"
+msgstr "ВЫКЛ"
+
+msgid "(set — type to replace)"
+msgstr "(задано — введи новое)"
+
+# ── The peer-to-peer lobby ────────────────────────────────────────────────────
+
+msgid "One player hosts on an open port; the rest join by address.\nThe host picks the mode and starts the climb for everyone."
+msgstr "Один игрок открывает порт и становится хостом, остальные входят по адресу.\nХост выбирает режим и начинает подъём для всех."
+
+msgid "PORT"
+msgstr "ПОРТ"
+
+msgid "HOST"
+msgstr "СТАТЬ ХОСТОМ"
+
+msgid "COULD NOT OPEN PORT %s (error %d)"
+msgstr "НЕ УДАЛОСЬ ОТКРЫТЬ ПОРТ %s (ошибка %d)"
+
+msgid "HOSTING ON PORT %s — WAITING FOR PLAYERS"
+msgstr "ХОСТ НА ПОРТУ %s — ЖДЁМ ИГРОКОВ"
+
+msgid "COULD NOT START JOINING (error %d)"
+msgstr "НЕ УДАЛОСЬ НАЧАТЬ ПОДКЛЮЧЕНИЕ (ошибка %d)"
+
+msgid "JOINING %s …"
+msgstr "ПОДКЛЮЧЕНИЕ К %s …"
+
+msgid "PLAYER %d  —  %s"
+msgstr "ИГРОК %d  —  %s"
+
+msgid "(HOST)"
+msgstr "(ХОСТ)"
+
+msgid "— YOU"
+msgstr "— ЭТО ТЫ"
+
+msgid "HOSTING — %d CONNECTED"
+msgstr "ХОСТ — ПОДКЛЮЧЕНО: %d"
+
+msgid "CONNECTED — WAITING FOR THE HOST TO START"
+msgstr "ПОДКЛЮЧЕНО — ЖДЁМ, КОГДА ХОСТ НАЧНЁТ"
+
+# ── What a server says: the NetText templates (src/net/net_text.gd) ───────────
+
+msgid "PROTOCOL MISMATCH — YOUR GAME IS OLDER THAN THE SERVER (protocol {client}, the server speaks {server}). UPDATE THE GAME."
+msgstr "ПРОТОКОЛ НЕ СОВПАДАЕТ — ТВОЯ ИГРА СТАРЕЕ СЕРВЕРА (протокол {client}, у сервера {server}). ОБНОВИ ИГРУ."
+
+msgid "PROTOCOL MISMATCH — THE SERVER IS OLDER THAN YOUR GAME (it speaks {server}, you speak {client}). IT HAS TO BE UPDATED."
+msgstr "ПРОТОКОЛ НЕ СОВПАДАЕТ — СЕРВЕР СТАРЕЕ ТВОЕЙ ИГРЫ (у него {server}, у тебя {client}). ЕГО НУЖНО ОБНОВИТЬ."
+
+msgid "CONTENT MISMATCH — THE SERVER IS RUNNING A DIFFERENT BUILD OF THE GAME (yours {client}, the server's {server}). BOTH MUST BE BUILT FROM THE SAME COMMIT."
+msgstr "КОНТЕНТ НЕ СОВПАДАЕТ — НА СЕРВЕРЕ ДРУГАЯ СБОРКА ИГРЫ (у тебя {client}, у сервера {server}). ОБЕ ДОЛЖНЫ БЫТЬ СОБРАНЫ ИЗ ОДНОГО КОММИТА."
+
+msgid "THIS BUILD HAS NO CONTENT FINGERPRINT — REBUILD IT"
+msgstr "У СБОРКИ НЕТ ОТПЕЧАТКА КОНТЕНТА — ЕЁ НУЖНО ПЕРЕСОБРАТЬ"
+
+msgid "THAT IS NOT A SERVER FOR THIS GAME"
+msgstr "ЭТО НЕ СЕРВЕР ЭТОЙ ИГРЫ"
+
+msgid "THE HANDSHAKE WENT OUT OF ORDER"
+msgstr "СБОЙ ПОДКЛЮЧЕНИЯ: СООБЩЕНИЯ ПРИШЛИ НЕ ПО ПОРЯДКУ"
+
+msgid "THE SERVER IS BUSY — TRY AGAIN IN A MOMENT"
+msgstr "СЕРВЕР ЗАНЯТ — ПОПРОБУЙ ЧУТЬ ПОЗЖЕ"
+
+msgid "TOO MANY CONNECTIONS FROM YOUR ADDRESS"
+msgstr "С ТВОЕГО АДРЕСА СЛИШКОМ МНОГО ПОДКЛЮЧЕНИЙ"
+
+msgid "THE SERVER IS FULL"
+msgstr "СЕРВЕР ЗАПОЛНЕН"
+
+msgid "BAD CONNECTION"
+msgstr "ПЛОХОЕ СОЕДИНЕНИЕ"
+
+msgid "YOU ARE BANNED FROM THIS SERVER.\n{reason}"
+msgstr "НА ЭТОМ СЕРВЕРЕ У ТЕБЯ БАН.\n{reason}"
+
+msgid "UNTIL {until}"
+msgstr "ДО {until}"
+
+msgid "CONTACT: {contact}"
+msgstr "СВЯЗЬ: {contact}"
+
+msgid "NO REASON GIVEN"
+msgstr "ПРИЧИНА НЕ УКАЗАНА"
+
+msgid "NAMES ARE BETWEEN {min} AND {max} CHARACTERS"
+msgstr "ИМЯ — ОТ {min} ДО {max} СИМВОЛОВ"
+
+msgid "A NAME CANNOT CONTAIN SPACES OR CONTROL CHARACTERS"
+msgstr "В ИМЕНИ НЕ МОЖЕТ БЫТЬ ПРОБЕЛОВ И СЛУЖЕБНЫХ СИМВОЛОВ"
+
+msgid "THAT NAME IS RESERVED"
+msgstr "ЭТО ИМЯ ЗАРЕЗЕРВИРОВАНО"
+
+msgid "THIS SERVER NEEDS AN ACCOUNT — REGISTER OR LOG IN"
+msgstr "НА ЭТОМ СЕРВЕРЕ НУЖЕН АККАУНТ — ЗАРЕГИСТРИРУЙСЯ ИЛИ ВОЙДИ"
+
+msgid "THAT NAME IS REGISTERED — LOG IN INSTEAD"
+msgstr "ЭТО ИМЯ ЗАРЕГИСТРИРОВАНО — ВОЙДИ С ПАРОЛЕМ"
+
+msgid "TOO MANY ATTEMPTS — WAIT A MINUTE"
+msgstr "СЛИШКОМ МНОГО ПОПЫТОК — ПОДОЖДИ МИНУТУ"
+
+msgid "THIS SERVER IS NOT TAKING NEW ACCOUNTS"
+msgstr "ЭТОТ СЕРВЕР НЕ ПРИНИМАЕТ НОВЫЕ АККАУНТЫ"
+
+msgid "THIS SERVER NEEDS AN INVITE TOKEN TO REGISTER"
+msgstr "ДЛЯ РЕГИСТРАЦИИ НА ЭТОМ СЕРВЕРЕ НУЖЕН ИНВАЙТ"
+
+msgid "THAT NAME IS TAKEN"
+msgstr "ЭТО ИМЯ ЗАНЯТО"
+
+msgid "REGISTRATION FAILED"
+msgstr "РЕГИСТРАЦИЯ НЕ УДАЛАСЬ"
+
+msgid "WRONG NAME OR PASSWORD"
+msgstr "НЕВЕРНОЕ ИМЯ ИЛИ ПАРОЛЬ"
+
+msgid "YOU MAY NOT OPEN ROOMS HERE"
+msgstr "ТЕБЕ НЕЛЬЗЯ ОТКРЫВАТЬ ЗДЕСЬ КОМНАТЫ"
+
+msgid "ONLY STAFF MAY OPEN ROOMS ON THIS SERVER"
+msgstr "НА ЭТОМ СЕРВЕРЕ КОМНАТЫ ОТКРЫВАЕТ ТОЛЬКО АДМИНИСТРАЦИЯ"
+
+msgid "YOU ALREADY HAVE A ROOM OPEN"
+msgstr "У ТЕБЯ УЖЕ ЕСТЬ ОТКРЫТАЯ КОМНАТА"
+
+msgid "COULD NOT OPEN THAT ROOM"
+msgstr "НЕ УДАЛОСЬ ОТКРЫТЬ КОМНАТУ"
+
+msgid "THE SERVER IS FULL OF ROOMS ({count})"
+msgstr "НА СЕРВЕРЕ БОЛЬШЕ НЕТ МЕСТА ДЛЯ КОМНАТ ({count})"
+
+msgid "A ROOM NEEDS A NAME"
+msgstr "У КОМНАТЫ ДОЛЖНО БЫТЬ НАЗВАНИЕ"
+
+msgid "NOT CONNECTED"
+msgstr "НЕТ ПОДКЛЮЧЕНИЯ"
+
+msgid "NO SUCH ROOM"
+msgstr "ТАКОЙ КОМНАТЫ НЕТ"
+
+msgid "YOU ARE ALREADY IN THAT ROOM"
+msgstr "ТЫ УЖЕ В ЭТОЙ КОМНАТЕ"
+
+msgid "WRONG PASSWORD"
+msgstr "НЕВЕРНЫЙ ПАРОЛЬ"
+
+msgid "THAT RUN HAS ALREADY STARTED — JOIN AS A SPECTATOR"
+msgstr "ЗАБЕГ УЖЕ НАЧАЛСЯ — ВОЙДИ ЗРИТЕЛЕМ"
+
+msgid "THAT ROOM IS FULL"
+msgstr "КОМНАТА ЗАПОЛНЕНА"
+
+msgid "YOU ARE NOT IN A ROOM"
+msgstr "ТЫ НЕ В КОМНАТЕ"
+
+msgid "NOT WHILE THE RUN IS GOING"
+msgstr "НЕ ВО ВРЕМЯ ЗАБЕГА"
+
+msgid "THAT RUN IS ALREADY GOING"
+msgstr "ЗАБЕГ УЖЕ ИДЁТ"
+
+msgid "NOBODY IN THAT ROOM IS PLAYING — EVERYONE CHOSE TO WATCH"
+msgstr "В КОМНАТЕ НИКТО НЕ ИГРАЕТ — ВСЕ ВЫБРАЛИ НАБЛЮДЕНИЕ"
+
+msgid "YOU ARE NOT IN THAT ROOM"
+msgstr "ТЫ НЕ В ЭТОЙ КОМНАТЕ"
+
+msgid "ONLY STAFF MAY DO THAT HERE"
+msgstr "ЗДЕСЬ ЭТО МОЖЕТ ТОЛЬКО АДМИНИСТРАЦИЯ"
+
+msgid "ONLY WHOEVER OPENED THE ROOM MAY DO THAT"
+msgstr "ЭТО МОЖЕТ ТОЛЬКО ТОТ, КТО ОТКРЫЛ КОМНАТУ"
+
+msgid "THE ROOM WAS CLOSED: {reason}"
+msgstr "КОМНАТУ ЗАКРЫЛИ: {reason}"
+
+msgid "CHAT IS OFF ON THIS SERVER"
+msgstr "ЧАТ НА ЭТОМ СЕРВЕРЕ ВЫКЛЮЧЕН"
+
+msgid "YOU MAY NOT SPEAK HERE"
+msgstr "ТЕБЕ НЕЛЬЗЯ ПИСАТЬ В ЧАТ"
+
+msgid "YOU ARE MUTED"
+msgstr "У ТЕБЯ МУТ"
+
+msgid "JOIN A ROOM FIRST"
+msgstr "СНАЧАЛА ВОЙДИ В КОМНАТУ"
+
+msgid "SLOW DOWN"
+msgstr "НЕ ТАК БЫСТРО"
+
+msgid "THAT MESSAGE WAS NOT SENT"
+msgstr "СООБЩЕНИЕ НЕ ОТПРАВЛЕНО"
+
+msgid "{who} WAS REMOVED BY {by} — {reason}"
+msgstr "{who} — КИК ОТ {by}: {reason}"
+
+msgid "{who} WAS BANNED — {reason}"
+msgstr "{who} — БАН: {reason}"
+
+msgid "YOU ARE NOW {role}"
+msgstr "ТВОЯ РОЛЬ ТЕПЕРЬ: {role}"
+
+msgid "YOU HAVE BEEN MUTED FOR {minutes} MINUTES"
+msgstr "ТЕБЕ ВЫДАН МУТ НА {minutes} МИН."
+
+msgid "YOU HAVE BEEN MUTED UNTIL IT IS LIFTED"
+msgstr "ТЕБЕ ВЫДАН МУТ ДО ОТМЕНЫ"
+
+msgid "YOU CAN SPEAK AGAIN"
+msgstr "МУТ СНЯТ — МОЖНО ПИСАТЬ"
+
+msgid "WARNING: {reason}"
+msgstr "ПРЕДУПРЕЖДЕНИЕ: {reason}"
+
+msgid "WARNING: WATCH YOUR LANGUAGE"
+msgstr "ПРЕДУПРЕЖДЕНИЕ: СЛЕДИ ЗА ЯЗЫКОМ"
+
+msgid "YOU WERE MOVED TO ROOM #{room}"
+msgstr "ТЕБЯ ПЕРЕВЕЛИ В КОМНАТУ #{room}"
+
+msgid "THE SERVER DOES NOT BELIEVE WHERE YOUR CLIMBER IS"
+msgstr "СЕРВЕР НЕ ВЕРИТ, ЧТО ТВОЙ ПЕРСОНАЖ ТАМ, ГДЕ ОН ЕСТЬ"
+
+msgid "YOU WERE REMOVED FROM THE SERVER — {reason}"
+msgstr "ТЕБЯ УДАЛИЛИ С СЕРВЕРА — {reason}"
+
+msgid "YOU WERE BANNED — {reason}"
+msgstr "ТЕБЕ ВЫДАН БАН — {reason}"
+
+msgid "REMOVED FOR SENDING FAR TOO MUCH, FAR TOO FAST"
+msgstr "УДАЛЕНИЕ ЗА ФЛУД: СЛИШКОМ МНОГО И СЛИШКОМ БЫСТРО"
+
+msgid "REMOVED AFTER TOO MANY WARNINGS"
+msgstr "УДАЛЕНИЕ ПОСЛЕ СЛИШКОМ МНОГИХ ПРЕДУПРЕЖДЕНИЙ"
+
+msgid "YOUR ACCOUNT WAS REMOVED"
+msgstr "ТВОЙ АККАУНТ УДАЛЁН"
+
+msgid "REMOVED BY THE MOVEMENT GUARD"
+msgstr "УДАЛЕНИЕ ПРОВЕРКОЙ ДВИЖЕНИЯ"
+
+msgid "SERVER SHUTTING DOWN — {reason}"
+msgstr "СЕРВЕР ВЫКЛЮЧАЕТСЯ — {reason}"
+
+msgid "COULD NOT REACH {address}:{port}"
+msgstr "НЕ УДАЛОСЬ СВЯЗАТЬСЯ С {address}:{port}"
+
+msgid "CONTACTING {address}…"
+msgstr "СВЯЗЬ С {address}…"
+
+msgid "SAYING HELLO TO {server}…"
+msgstr "ЗДОРОВАЕМСЯ С {server}…"
+
+msgid "CHECKING YOUR PASSWORD…"
+msgstr "ПРОВЕРЯЕМ ПАРОЛЬ…"
+
+msgid "COULD NOT PREPARE YOUR PASSWORD"
+msgstr "НЕ УДАЛОСЬ ПОДГОТОВИТЬ ПАРОЛЬ"
+
+msgid "WAITING FOR THE SERVER…"
+msgstr "ЖДЁМ СЕРВЕР…"
+
+msgid "CONNECTED TO {server}"
+msgstr "ПОДКЛЮЧЕНО: {server}"
+
+msgid "THE SERVER DID NOT ANSWER IN TIME"
+msgstr "СЕРВЕР НЕ ОТВЕТИЛ ВОВРЕМЯ"
+
+msgid "THE SERVER SAID SOMETHING UNEXPECTED"
+msgstr "СЕРВЕР ПРИСЛАЛ ЧТО-ТО НЕПОНЯТНОЕ"
+
+msgid "REFUSED"
+msgstr "ОТКАЗАНО"
+
+msgid "CONNECTION FAILED"
+msgstr "НЕ УДАЛОСЬ ПОДКЛЮЧИТЬСЯ"
+
+msgid "HOST LEFT"
+msgstr "ХОСТ ВЫШЕЛ"
+
+# ── Counted ──────────────────────────────────────────────────────────────────────
+
+msgid "%d room"
+msgid_plural "%d rooms"
+msgstr[0] "%d комната"
+msgstr[1] "%d комнаты"
+msgstr[2] "%d комнат"
+
+msgid "%d watching"
+msgid_plural "%d watching"
+msgstr[0] "%d зритель"
+msgstr[1] "%d зрителя"
+msgstr[2] "%d зрителей"

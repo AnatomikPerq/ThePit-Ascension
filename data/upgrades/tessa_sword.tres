@@ -11,4 +11,4 @@ title = "SWORD SLASH"
 subtitle = "The blade, top to bottom, at your side"
 effect = 1
 icon = ExtResource("2_icon")
-key_hint = "LMB"
+action = &"attack"

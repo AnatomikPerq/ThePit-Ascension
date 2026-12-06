@@ -33,7 +33,16 @@ enum Effect {
 ## The drawing on the upgrade card and, for an upgrade that has a button, on the
 ## HUD chip. Presentation only: nothing in the simulation reads it.
 @export var icon: Texture2D
-## The key or button that uses it, as printed for the player — "LMB", "SHIFT".
-## Empty means the upgrade is passive (a heart, an extra jump) and gets no chip
-## with a cooldown on it.
-@export var key_hint: String = ""
+## The InputMap action that uses it — `attack`, `air_dash`. Empty means the
+## upgrade is passive (a heart, an extra jump) and gets no key cap.
+##
+## An action rather than the name of a key, because a key typed into a .tres was
+## only ever true for one device: "LMB" on the card of somebody holding a pad.
+@export var action: StringName = &""
+
+## The button that uses it, as printed for the player right now — "LMB" at the
+## keyboard, "X" on a pad. Read off the InputMap through KeyNames every time it
+## is asked, so it is never stored and never stale.
+var key_hint: String:
+	get:
+		return KeyNames.hint(action)

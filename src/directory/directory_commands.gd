@@ -26,6 +26,7 @@ static func install(dir: PitDirectory, reg: CommandRegistry) -> void:
 	_blocking(dir, reg)
 	_keys(dir, reg)
 	_key_lifecycle(dir, reg)
+	_runs(dir, reg)
 
 
 static func _status(dir: PitDirectory, reg: CommandRegistry) -> void:
@@ -270,3 +271,68 @@ static func _key_lifecycle(dir: PitDirectory, reg: CommandRegistry) -> void:
 		"A bound key is refused when it announces a different address, so a "
 		+ "leaked one cannot move somebody else's badge onto another machine. "
 		+ "Bind it to exactly what the host puts in server/public_address."))
+
+
+# ── Run reports ─────────────────────────────────────────────────────────────
+## Said wherever an operator might go looking for a way to remove one player's
+## data, because the honest answer is that there is nothing to look up.
+const NOBODY_IN_PARTICULAR := "There is no 'delete one person's reports': nothing in a " \
+	+ "report says whose it is — no name, no account, no address, no time of day — so " \
+	+ "there is nothing to find them by. A player who asks what you hold about them can " \
+	+ "be told exactly that."
+
+
+static func _runs(dir: PitDirectory, reg: CommandRegistry) -> void:
+	reg.add(ServerCommand.make("runs", "runs",
+		"run reports received: how many, this month, how much disk",
+		Permissions.SERVER_STATUS,
+		func(caller: CommandCaller, _args: PackedStringArray) -> void:
+			_print_runs(dir, caller)
+	).with_args(0, 0).read_only().with_detail(
+		"Reports arrive only from players who said yes to sharing them, one line per "
+		+ "finished run, in runs/runs-YYYY-MM.jsonl under the data folder. Read them "
+		+ "with tools/telemetry_report.gd.\n\n" + NOBODY_IN_PARTICULAR))
+
+	reg.add(ServerCommand.make("runs delete", "runs delete all",
+		"delete every run report this directory holds",
+		Permissions.ACCOUNT_DELETE,
+		func(caller: CommandCaller, args: PackedStringArray) -> void:
+			if args[0] != "all":
+				caller.fail("say 'runs delete all'. " + NOBODY_IN_PARTICULAR)
+				return
+			var gone := dir.runs.delete_all()
+			dir.reset_runs_full()
+			caller.say("deleted %d file(s) of run reports" % gone)
+	).with_args(1, 1).with_detail(
+		"Deletes every runs-*.jsonl file, now and for good — there is no backup of "
+		+ "them to restore. 'all' has to be typed so that it cannot happen by "
+		+ "accident.\n\n" + NOBODY_IN_PARTICULAR))
+
+
+static func _print_runs(dir: PitDirectory, caller: CommandCaller) -> void:
+	var day := RunStore.today()
+	var summary := dir.runs.summary(day)
+	var everything: RunStats = summary["all"]
+	var month: RunStats = summary["month"]
+	caller.row("accepting", "yes" if dir.settings.get_bool("runs/accept")
+		else "no — the endpoint answers 404 (runs/accept)")
+	caller.row("stored", "%d report(s) in %d file(s)" % [everything.runs, everything.files])
+	var outcomes := PackedStringArray()
+	for outcome in RunReport.OUTCOMES:
+		outcomes.append("%s %d" % [outcome, int(month.outcomes.get(outcome, 0))])
+	caller.row("this month (%s)" % day.substr(0, 7), "%d — %s" % [month.runs,
+		" · ".join(outcomes)])
+	caller.row("disk", "%.2f MB of %d MB" % [float(summary["bytes"]) / 1048576.0,
+		dir.settings.get_int("runs/max_disk_mb")])
+	if everything.skipped > 0:
+		caller.row("unreadable lines", "%d (a crash mid-write, or a hand edit; skipped)"
+			% everything.skipped)
+	var refused := PackedStringArray()
+	for reason in RunStats.ranked(dir.run_refusals):
+		refused.append("%s %d" % [reason, dir.run_refusals[reason]])
+	caller.row("since boot", "%d accepted · refused: %s" % [dir.runs_accepted,
+		", ".join(refused) if not refused.is_empty() else "none"])
+	caller.row("folder", dir.runs.folder)
+	caller.say("")
+	caller.say("Read them: godot --headless --path . -s tools/telemetry_report.gd -- %s"
+		% dir.runs.folder)

@@ -170,6 +170,7 @@ mouse_filter = 2
 theme_type_variation = &"KeyCap"
 
 [node name="Letter" type="Label" parent="Pivot/Body/Key"]
+auto_translate_mode = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

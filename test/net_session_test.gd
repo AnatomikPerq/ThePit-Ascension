@@ -93,3 +93,80 @@ func test_session_end_stops_the_simulation() -> void:
 	_w._end_session(999)
 	assert_bool(_w._should_simulate()) \
 		.override_failure_message("enemies must stop spawning once the run is decided").is_false()
+
+
+# ── Relaying a message to an avatar's owner ─────────────────────────────────
+## Room 4 on a dedicated server, peers 2 and 3 in it. The server — peer 1 — is
+## not a member, which is what makes it the relay.
+func _server_room() -> NetSession:
+	var s := NetSession.new()
+	s.active = true
+	s.mode = NetSession.MODE_RACE
+	s.room_id = 4
+	s.peers = [2, 3] as Array[int]
+	return s
+
+
+## The one case the server passes on: a client of the room, about another member.
+func test_the_server_relays_a_member_to_another_member() -> void:
+	var s := _server_room()
+	assert_bool(s.relays_here(1)).is_true()
+	assert_str(s.relay_refusal(1, 2, 3, &"remote_hurt", 1000)).is_empty()
+
+
+## Only a dedicated server relays. A peer-to-peer host is a member of its own
+## room and the engine already relays for it; a client relays for nobody.
+func test_only_a_dedicated_server_relays() -> void:
+	var s := _server_room()
+	assert_str(s.relay_refusal(2, 3, 2, &"remote_hurt", 0)) \
+		.override_failure_message("a client passed a message on").is_not_empty()
+	var host := NetSession.new()
+	host.active = true
+	host.peers = [1, 2, 3] as Array[int]
+	assert_bool(host.relays_here(1)) \
+		.override_failure_message("a peer-to-peer host turned into a relay").is_false()
+	var solo := NetSession.new()
+	assert_bool(solo.relays_here(1)).is_false()
+
+
+## Not a megaphone: nothing from outside the room, nothing for outside it, and
+## nothing from the owner about itself.
+func test_the_relay_refuses_strangers_and_owners() -> void:
+	var s := _server_room()
+	assert_str(s.relay_refusal(1, 9, 3, &"remote_hurt", 0)) \
+		.override_failure_message("relayed for a peer in another room").contains("not in room")
+	assert_str(s.relay_refusal(1, 2, 9, &"remote_hurt", 0)) \
+		.override_failure_message("relayed to a peer in another room").contains("not in room")
+	assert_str(s.relay_refusal(1, 3, 3, &"remote_hurt", 0)) \
+		.override_failure_message("relayed an owner's message to itself").is_not_empty()
+	assert_str(s.relay_refusal(1, 0, 3, &"remote_hurt", 0)).is_not_empty()
+	assert_str(s.relay_refusal(1, 1, 3, &"remote_hurt", 0)).is_not_empty()
+
+
+## One per sender per method per RELAY_MIN_GAP_TICKS — and a different sender,
+## or a different message, is not held up by it.
+func test_the_relay_is_rate_limited_per_sender() -> void:
+	var s := _server_room()
+	s._relayed_at["2:remote_hurt"] = 1000
+	assert_str(s.relay_refusal(1, 2, 3, &"remote_hurt", 1001)).contains("too soon")
+	assert_str(s.relay_refusal(1, 2, 3, &"remote_hurt",
+		1000 + NetSession.RELAY_MIN_GAP_TICKS)).is_empty()
+	assert_str(s.relay_refusal(1, 3, 2, &"remote_hurt", 1001)).is_empty()
+	assert_str(s.relay_refusal(1, 2, 3, &"remote_oil", 1001)).is_empty()
+
+
+## The owner's own copy always applies, and nothing is relayed or refused on its
+## behalf: whom it believes is the RPC's business, exactly as before.
+func test_the_owner_acts_on_its_own_avatar() -> void:
+	var s := _server_room()
+	var refused := [0]
+	s.relay_refused.connect(func(_a: int, _b: StringName, _c: String) -> void: refused[0] += 1)
+	var node := Node.new()
+	add_child(node)
+	assert_bool(s.relay_to_owner(node, &"remote_hurt")).is_true() # offline: we are peer 1, its owner
+	node.set_multiplayer_authority(3)
+	# Ours no longer, and with no socket there is no sender to relay for. The
+	# refusal is reported because this machine is the room's relay.
+	assert_bool(s.relay_to_owner(node, &"remote_hurt")).is_false()
+	assert_int(refused[0]).is_equal(1)
+	node.free()

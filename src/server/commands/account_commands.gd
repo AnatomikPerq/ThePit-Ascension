@@ -154,7 +154,8 @@ static func _making(server: PitServer, reg: CommandRegistry) -> void:
 				return
 			var online := server.online_named(account.id)
 			if online != null:
-				server.kick(online.peer_id, "your account was removed")
+				server.kick(online.peer_id, NetText.make(&"kicked_account_removed", {},
+					"your account was removed"))
 			server.accounts.remove(args[0])
 			server.accounts.save()
 			server.logger.info("mod", "%s deleted the account %s"
@@ -239,7 +240,7 @@ static func _set_role(server: PitServer, caller: CommandCaller, name: String,
 	server.logger.info("mod", "%s set %s to %s" % [caller.label, account.name, role])
 	var online := server.online_named(account.id)
 	if online != null:
-		server.hub_notice(online.peer_id, "YOU ARE NOW %s" % role.to_upper())
+		server.hub_notice(online.peer_id, NetText.make(&"role_changed", {"role": role}))
 	caller.say("%s is now %s" % [account.name, role])
 
 

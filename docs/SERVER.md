@@ -247,6 +247,36 @@ promoted would have no way back in.
 
 ---
 
+## What players read, and in which language
+
+The server never sends a player a finished sentence of its own. A refusal, a
+notice, a kick, a system line in chat goes out as a code with its arguments, and
+each player's game words it in the language that player chose — so one server
+serves Russian and English players at once without knowing which is which.
+How, and how to add one, is in
+[NETWORKING.md](NETWORKING.md#what-a-server-says-is-a-code-not-a-sentence).
+
+What that means for an operator:
+
+- **What you write is shown exactly as you wrote it, to everybody.** The MOTD,
+  `server/name`, `server/description`, `server/contact`, room names, and any
+  reason you type — for a kick, a ban, a warning, a room you close, a `stop`.
+  Those are your words, not the game's, and the game will not translate them
+  even where it could. Write them in the language your players read. The one
+  exception is leaving a reason empty: the player then sees "no reason given"
+  in their own language.
+- **The log and the console stay English.** Every message carries the server's
+  English beside the code, and that is what the log line, the console and
+  rcon print. A player's report of what they saw may be worded differently from
+  what you read in the log; it is the same message.
+- **A client one protocol older is still told why.** A refusal keeps the
+  English under the field it always used, so a stale client that cannot read
+  codes still prints the sentence — which for "your game is older than the
+  server" is the one it most needs. A code the client does not know — a
+  refusal from a newer server — is shown as that English too.
+
+---
+
 ## Protection
 
 What is here, honestly labelled.
@@ -255,7 +285,10 @@ What is here, honestly labelled.
   that fails it never becomes a peer: no RPC of theirs reaches any node.
 - **`network/relay_between_clients` is off.** A client cannot address a packet to
   another client *through* the server; everything a peer sends is something this
-  server received and judged.
+  server received and judged. The few things one player's machine does have to
+  tell another's — where its climber is, that it swung, that it stomped on a
+  rival — the server passes on itself, by name, with a check in front of each
+  ([NETWORKING.md](NETWORKING.md#what-the-server-passes-on-between-clients)).
 - **Object decoding is off, everywhere.** The decoder that honours it
   instantiates classes named in the packet, which on a public socket is remote
   code execution wearing a serialisation format. A convention gate keeps it off.
@@ -282,6 +315,34 @@ somebody moving legally but inhumanly well, and nothing here pretends it does.
 The thresholds are deliberately loose. A false positive costs a real player their
 run on a bad connection, which is worse than a cheat getting a few more seconds;
 `protection/violations_before_action` exists so one hiccup is never enough.
+
+### The relay line in the log
+
+In a race, a dash-stomp on a rival is decided on the attacker's machine and paid
+for on the victim's. Those are two clients, and on this server two clients have
+no connection to each other, so the stomp comes to the server and the server
+passes it on. That makes the server a relay for a message that costs somebody a
+heart, and it will not pass one on unless it comes from a client of the room,
+about another member of the same room, in a race, from a climber who is up onto
+one who is up, no more than once per half second per sender — and unless the
+server's own picture has the attacker roughly on top of the victim.
+
+When it declines, it writes one line at **debug** level, so it appears only with
+`set log/level debug` (live; no restart):
+
+```
+2026-12-07 21:14:03 DEBUG [relay] #3: remote_hurt from peer 1874 not passed on — peer 1874 is nowhere near peer 2211's head (40, 900)
+```
+
+Read it as the movement guard's cousin: a **tripwire, not enforcement**. It
+stops a client claiming stomps across the pit; it does not referee close calls,
+which stay the attacker's to judge like every other contact in a race. The
+window is deliberately generous because both positions are a few packets old by
+the time the server looks, so an occasional "nowhere near" or "too soon after
+the last remote_hurt" from a player on a bad line is lag, not cheating. A steady
+run of them from one peer is worth a look. Nothing is done automatically — no
+warning, no kick — because a false positive here would cost an honest player for
+a stomp that already did not land.
 
 ### What an address ban costs
 
@@ -593,6 +654,116 @@ did nothing.
 
 ---
 
+## Run reports
+
+A directory also takes **run reports**: a few hundred bytes about one finished
+climb, so the developer can see where the pit is unfair — which level ends most
+runs, what does the ending, which upgrades get taken. It is the only thing a
+directory keeps that came from a player, and it comes only from players who were
+asked a question in the game and **answered yes**. Nobody is opted in by default,
+and a game that was never asked sends nothing.
+
+```
+POST /v1/runs
+```
+
+The game sends one when a run ends, to the directory it already knows — over
+https only, so in practice through the proxy in front of yours. It does not
+retry and keeps no queue: a report that does not arrive is gone.
+
+### What is written down
+
+One line of JSON per run, appended to `runs/runs-YYYY-MM.jsonl` in the
+directory's data folder — a file per month, by the date it arrived:
+
+```json
+{"format":1,"game":"thepit.ascension","build":412,"version":"1.2.0","content":"0123456789ab","mode":"coop","players":3,"character":"tessa","seed":"20260728","device":"pad","outcome":"died","cause":"spitter","level":6,"level_count":8,"ascent":0.71,"hearts":0,"max_hearts":1,"score":4250,"kills":31,"max_combo":7,"ticks":54000,"upgrades":["tessa_sword","air_dash"],"offered":[["tessa_sword","tessa_gun","air_dash"],["air_dash","tessa_gun"]],"hurt_by":{"spitter":1},"day":"2026-12-07"}
+```
+
+Those are exactly the fields of `src/telemetry/run_report.gd`, which is the one
+place that decides what a report is, plus `day`. The line is written from what
+was *parsed*, not from what was sent, so a field the game does not know about
+never reaches the disk.
+
+`upgrades` is what the climber took, in order; `offered` has one menu per entry
+of it — `offered[i]` is everything that was on the menu when `upgrades[i]` was
+taken, and always contains it. A menu of one is the game handing over the last
+upgrade left, with no choice in it.
+
+**What is deliberately not stored:** the address it came from, the time of day,
+any header, and the bytes as they arrived. The address is held in memory for the
+rate limit and nowhere else — not in the file and not in the log. Nothing in a
+report is a name, an account, or free text: every string is drawn from a short
+fixed alphabet, so there is nowhere for anything else to ride along.
+
+A report that is malformed, over the rate, or past the disk ceiling is refused,
+and **every refusal gets the same answer** — a sender learns nothing from which
+it was. The operator gets the reason: in the log (`[runs]`, at `debug` for a
+malformed one) and in the `runs` command.
+
+### The settings
+
+| | |
+| --- | --- |
+| `runs/accept` | take reports at all. Off, and `/v1/runs` answers 404 like any path that does not exist |
+| `runs/per_minute` | reports accepted from one address per minute (6). Behind a proxy without `listing/trust_forwarded`, every player is the proxy's address and shares one allowance |
+| `runs/max_disk_mb` | ceiling on all the report files together (256). Past it new reports are refused, and that is logged **once**, not once per report |
+
+A line is about 600 bytes, more for a run that took many upgrades. A thousand
+runs a day is about 18 MB a month; the default ceiling holds roughly 400,000
+runs.
+
+### If the process dies mid-write
+
+Reports are **appended**, never rewritten — unlike every other file here, which
+is small and replaced whole. Rewriting a month of reports to add one line would
+make every report cost the whole file and put all of it at risk; appending puts
+only the line being written at risk. A crash can leave that one line half
+finished. The next report notices the file does not end in a newline and starts
+on a fresh line, and the reader skips anything that is not a whole report and
+says how many it skipped. Nothing is ever repaired in place.
+
+### Reading them
+
+```bash
+godot --headless --path . -s tools/telemetry_report.gd -- directory-data/runs
+godot --headless --path . -s tools/telemetry_report.gd -- directory-data/runs --build 412 --mode coop
+```
+
+Plain text: runs by outcome; for each level, how many runs ended there and what
+ended them; per climber, runs, wins and the median level reached; per upgrade,
+how often it was offered, taken, handed over and taken first; what hurts
+climbers most; keys against pad. `--content <12 hex>` keeps one pit — two builds with different
+content are different games, and a month that spans an update averages them.
+The tool needs only the files: copy them off the machine and read them anywhere.
+
+The upgrade table is the roadmap's stage 1 gate — no upgrade taken in more than
+60% or fewer than 5% of the times it was offered — read straight off the
+reports: of the menus with a real choice on them, how often each upgrade was the
+one picked. Menus of one are counted apart (AUTO) and kept out of that share, so
+the upgrade everybody leaves for last does not look like the one everybody
+wants. Anything outside the band is flagged; anything offered fewer than 20
+times is not judged either way, and the tool lists what it left unjudged. Two
+things it still cannot see: a menu the climber never answered (she died or left
+with it open) is in no report, and the share is per climber — `air_dash` is
+three numbers, not one.
+
+### Commands
+
+| | |
+| --- | --- |
+| `runs` | how many reports, this month by outcome, how much disk, what was refused since boot |
+| `runs delete all` | delete every report file, now and for good — there is no backup of them |
+
+**There is no "delete one person's reports"**, because nothing in a report says
+whose it is — no name, no account, no address, no time of day — so there is
+nothing to find them by. A player who asks what you hold about them can be told
+exactly that: anonymous run reports, if they said yes in the game, each saying
+how one climb went and on which day, and nothing that leads back to them. They
+stop any further reports by changing that answer in the game.
+
+---
+
 ## Capacity
 
 Every running room is a **full pit being simulated at 120 Hz**, because physics
@@ -627,6 +798,7 @@ The directory keeps its own, in its own directory:
 | `server.cfg` | its settings — the `listing/*` section, not the game server's |
 | `servers.json` | the servers it is listing, so a restart does not empty the browser |
 | `keys.json` | **every verification key ever issued, secrets included.** Back this one up and keep it off shared machines: losing it means reissuing every key |
+| `runs/runs-YYYY-MM.jsonl` | run reports from players who agreed to send them, one line per run, appended rather than rewritten — see [Run reports](#run-reports) |
 | `logs/server.log` | the same rotating log |
 
 Every one of those JSON files is written to a temporary file first, the old one
@@ -712,6 +884,7 @@ benefit is that it cannot be wrong about the game.
 
 ```bash
 bash tools/run_server_probe.sh       # part of tools/run_tests.sh
+bash tools/run_roommate_probe.sh     # likewise
 bash tools/run_directory_probe.sh    # likewise
 ```
 
@@ -724,6 +897,13 @@ overheard from the next; the admin path (the owner reads the player list and the
 whole settings schema over the game socket) and the refusals (an ordinary player
 denied `stop` and `kick`); and, in both client logs, none of the replication
 errors a packet arriving for the wrong room would produce.
+
+`run_roommate_probe.sh` puts two clients in the SAME room, twice, with a fresh
+server each time. In a co-op room each must see the other move and swing, and an
+oil canister the server drops on each (`room oil`) must arrive as a heart on
+that client's own machine. In a race room one dash-stomps the other, and the
+victim must lose the heart on its own machine through the server's relay. Any
+"cannot see this node" line in any of the three logs fails it.
 
 `run_directory_probe.sh` starts three more: a directory, a dedicated server
 announcing to it with a key issued on the directory's own console, and a real
@@ -738,5 +918,9 @@ permissions, bans, rate limits), `test/server_config_test.gd` (the settings and
 command registries), `test/server_rooms_test.gd` (rooms and room addressing),
 `test/server_storage_test.gd` (the atomic write, the backups, and a file that
 will not parse), `test/directory_test.gd` (every way a verification claim fails,
-and the fact that failing one loses the badge and not the listing) and
-`test/protocol_test.gd` (the fingerprint and the refusal messages).
+and the fact that failing one loses the badge and not the listing),
+`test/protocol_test.gd` (the fingerprint and the refusal messages),
+`test/net_text_test.gd` (every message a server can send is worded in English and
+Russian, and whatever arrives is checked before it is worded) and
+`test/net_session_test.gd` with `test/versus_test.gd` (what the relay will and
+will not pass on).

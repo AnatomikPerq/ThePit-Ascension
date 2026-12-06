@@ -43,14 +43,26 @@ func _ready() -> void:
 	$UI/Footer/LanBtn.pressed.connect(Router.to_lobby)
 	$UI/Footer/BackBtn.pressed.connect(Router.to_menu)
 	_on_refresh()
+	UIFocus.give(_home())
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
+	if UIFocus.recover(event, $UI, _home()):
+		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		Router.to_menu()
+
+
+## Where the keyboard starts, and where it goes back to when it is lost: the
+## first server's CONNECT if anything was found, the refresh button if not.
+func _home() -> Control:
+	for row in list.get_children():
+		if not row.is_queued_for_deletion() and row.has_node(^"Row/JoinBtn"):
+			return row.get_node(^"Row/JoinBtn")
+	return refresh_btn
 
 
 func _on_refresh() -> void:
@@ -65,6 +77,9 @@ func _on_entries(found: Array) -> void:
 
 
 func _draw_list() -> void:
+	# The list is redrawn whenever a source answers, which is while somebody is
+	# moving down it. Their place survives the redraw.
+	var memo := UIFocus.remember(list)
 	for child in list.get_children():
 		child.queue_free()
 	var needle := filter_edit.text.strip_edges().to_lower()
@@ -82,6 +97,7 @@ func _draw_list() -> void:
 		row.show_server(entry, _join, _save)
 	empty_label.visible = shown == 0
 	empty_label.text = _empty_text(needle, verified_only)
+	UIFocus.restore(list, memo, refresh_btn)
 
 
 static func _matches(entry: DirectoryEntry, needle: String) -> bool:

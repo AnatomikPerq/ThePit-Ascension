@@ -22,6 +22,9 @@ extends Node
 ## - **screen shake** and **flashes** are pushed into `Fx` as scale factors. Fx
 ##   does not know this file exists; it has two numbers that somebody may set.
 ## - **fullscreen** goes to the window, and is skipped where there is none.
+## - **language** goes to `TranslationServer`, and is skipped under a harness:
+##   every suite and probe reads English text back, and the developer's own
+##   choice of Russian must not decide whether they pass.
 
 signal changed(key: StringName)
 
@@ -41,7 +44,12 @@ const BUS_OF: Dictionary[StringName, StringName] = {
 const KEYS: Array[StringName] = [
 	&"master_volume", &"sfx_volume", &"music_volume", &"ui_volume",
 	&"music_enabled", &"fullscreen", &"screen_shake", &"flashes", &"show_fps",
+	&"language", &"check_updates", &"share_runs",
 ]
+
+## What `language` may be. "auto" follows the OS; the others are locales with a
+## translation shipped for them ("en" is the msgids themselves).
+const LANGUAGES: PackedStringArray = ["auto", "en", "ru"]
 
 ## Where the file is. A variable so a suite can point it somewhere else, and a
 ## separate file altogether when this process is a probe or a test run — the
@@ -99,6 +107,36 @@ var show_fps: bool = false:
 		show_fps = value
 		_touched(&"show_fps")
 
+## "auto", "en" or "ru". Anything else — a file from a build with a language
+## this one does not have — is read as "auto" rather than trusted.
+var language: String = "auto":
+	set(value):
+		language = value if LANGUAGES.has(value) else "auto"
+		_touched(&"language")
+
+## Ask, once per launch and from the main menu only, whether a newer build has
+## been published. It is the one thing a solo game does over the network, so it
+## is the one thing with a switch. Nothing is applied here: the menu's update
+## panel reads it before it asks.
+var check_updates: bool = true:
+	set(value):
+		check_updates = value
+		_touched(&"check_updates")
+
+## Whether a finished run's report may be sent: `RunTelemetry.UNASKED` until the
+## player answers, then `YES` or `NO`. A word and not a bool because "nobody has
+## asked yet" is the state that decides whether the main menu asks. Anything
+## else read from a file is UNASKED — never YES — because a value this build
+## cannot read is not an answer anybody gave. Nothing is applied here: the
+## Telemetry autoload reads it at the moment it would send.
+var share_runs: String = RunTelemetry.UNASKED:
+	set(value):
+		var answer: Variant = value
+		share_runs = answer if answer is String \
+				and (answer == RunTelemetry.YES or answer == RunTelemetry.NO) \
+				else RunTelemetry.UNASKED
+		_touched(&"share_runs")
+
 ## bus -> the level the bus layout authored it at.
 var _layout_db: Dictionary[StringName, float] = {}
 ## True once the file has been read. Until then a setter is the script
@@ -138,9 +176,15 @@ func load_settings() -> void:
 
 
 func reset_to_defaults() -> void:
+	var answered := share_runs != RunTelemetry.UNASKED
 	_batching = true
 	for key in KEYS:
 		set(key, _defaults[key])
+	# The default of `share_runs` is "ask", and a reset is not a reason to ask
+	# again somebody who already answered. It does turn sharing off, which is the
+	# direction a reset may safely move consent and the only one it may.
+	if answered:
+		share_runs = RunTelemetry.NO
 	_batching = false
 	for key in KEYS:
 		_apply(key)
@@ -183,6 +227,8 @@ func _apply(key: StringName) -> void:
 			Fx.flash_scale = flashes
 		&"fullscreen":
 			_apply_fullscreen()
+		&"language":
+			_apply_language()
 
 
 func _apply_volume(bus: StringName, level: float) -> void:
@@ -202,6 +248,27 @@ func _apply_fullscreen() -> void:
 			else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != wanted:
 		DisplayServer.window_set_mode(wanted)
+
+
+## The locale a choice of language means. "auto" is Russian for a Russian OS and
+## English for everything else: English is what every msgid already is, so it is
+## the one answer that is never missing a string. Public and static because a
+## suite checks it without touching the live locale.
+static func locale_for(choice: String, os_language: String = OS.get_locale_language()) -> String:
+	if choice == "auto":
+		return "ru" if os_language == "ru" else "en"
+	return choice
+
+
+## Changing the locale is all it takes: Godot sends every node
+## NOTIFICATION_TRANSLATION_CHANGED, authored text re-translates itself, and the
+## screens that format text in code listen for the same notification.
+func _apply_language() -> void:
+	if Harness.running():
+		return
+	var wanted := locale_for(language)
+	if TranslationServer.get_locale() != wanted:
+		TranslationServer.set_locale(wanted)
 
 
 func _on_music_toggled(enabled: bool) -> void:

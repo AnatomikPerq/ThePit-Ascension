@@ -33,40 +33,93 @@ func test_the_stamp_records_what_it_was_made_from() -> void:
 
 
 func test_two_builds_that_agree_are_allowed_to_play() -> void:
-	assert_str(NetProtocol.incompatibility(NetProtocol.VERSION,
-		NetProtocol.content_hash(), NetProtocol.GAME_ID, true)).is_empty()
-	assert_str(NetProtocol.incompatibility(NetProtocol.VERSION,
-		NetProtocol.content_hash(), NetProtocol.GAME_ID, false)).is_empty()
+	assert_bool(NetProtocol.incompatibility(NetProtocol.VERSION,
+		NetProtocol.content_hash(), NetProtocol.GAME_ID, true).is_empty()).is_true()
+	assert_bool(NetProtocol.incompatibility(NetProtocol.VERSION,
+		NetProtocol.content_hash(), NetProtocol.GAME_ID, false).is_empty()).is_true()
 
 
 ## The message has to name which side is behind. "The server is older" is
-## something a player can act on; "version mismatch" is not.
+## something a player can act on; "version mismatch" is not. It does so twice:
+## in the English the checking side logs, and in `client_older`, which is what
+## the client words — and what the updater reads to decide whether updating
+## THIS game would help.
 func test_an_older_server_is_named_as_the_older_one() -> void:
 	var told := NetProtocol.incompatibility(NetProtocol.VERSION - 1,
 		NetProtocol.content_hash(), NetProtocol.GAME_ID, true)
-	assert_str(told).contains("PROTOCOL MISMATCH")
-	assert_str(told).contains("SERVER IS OLDER")
+	assert_str(NetText.english(told)).contains("PROTOCOL MISMATCH")
+	assert_str(NetText.english(told)).contains("SERVER IS OLDER")
+	assert_str(str(told.get("code"))).is_equal("protocol_mismatch")
+	assert_bool(bool(told["args"]["client_older"])).is_false()
+	assert_int(int(told["args"]["server"])).is_equal(NetProtocol.VERSION - 1)
+	assert_int(int(told["args"]["client"])).is_equal(NetProtocol.VERSION)
 
 
 func test_an_older_client_is_named_as_the_older_one() -> void:
 	var told := NetProtocol.incompatibility(NetProtocol.VERSION - 1,
 		NetProtocol.content_hash(), NetProtocol.GAME_ID, false)
-	assert_str(told).contains("CLIENT IS OLDER")
+	assert_str(NetText.english(told)).contains("CLIENT IS OLDER")
+	assert_str(str(told.get("code"))).is_equal("protocol_mismatch")
+	assert_bool(bool(told["args"]["client_older"])).is_true()
+	assert_int(int(told["args"]["client"])).is_equal(NetProtocol.VERSION - 1)
+
+
+## A client checking a NEWER server is the older side, from its own chair.
+func test_a_newer_server_makes_the_client_the_older_one() -> void:
+	var told := NetProtocol.incompatibility(NetProtocol.VERSION + 1,
+		NetProtocol.content_hash(), NetProtocol.GAME_ID, true)
+	assert_bool(bool(told["args"]["client_older"])).is_true()
 
 
 ## The whole point: same protocol, different content, and the refusal says to
 ## rebuild the server rather than leaving anybody to guess.
 func test_different_content_is_refused_and_says_to_rebuild_the_server() -> void:
-	var told := NetProtocol.incompatibility(NetProtocol.VERSION,
-		"0000000000000000000000000000000000000000000000000000000000000000",
+	var theirs := "0000000000000000000000000000000000000000000000000000000000000000"
+	var told := NetProtocol.incompatibility(NetProtocol.VERSION, theirs,
 		NetProtocol.GAME_ID, true)
-	assert_str(told).contains("CONTENT MISMATCH")
-	assert_str(told).contains("SERVER MUST BE REBUILT")
+	assert_str(NetText.english(told)).contains("CONTENT MISMATCH")
+	assert_str(NetText.english(told)).contains("SERVER MUST BE REBUILT")
+	assert_str(str(told.get("code"))).is_equal("content_mismatch")
+	# From a client's chair: the server is the one with the zeroes.
+	assert_str(str(told["args"]["server"])).is_equal(theirs.substr(0, 12))
+	assert_str(str(told["args"]["client"])).is_equal(NetProtocol.content_hash().substr(0, 12))
+	# Which side is newer cannot be known from two hashes, so it is not claimed.
+	assert_bool((told["args"] as Dictionary).has("client_older")).is_false()
 
 
 func test_another_game_on_the_same_port_is_refused() -> void:
-	assert_str(NetProtocol.incompatibility(NetProtocol.VERSION,
-		NetProtocol.content_hash(), &"something.else", true)).is_not_empty()
+	var told := NetProtocol.incompatibility(NetProtocol.VERSION,
+		NetProtocol.content_hash(), &"something.else", true)
+	assert_str(str(told.get("code"))).is_equal("wrong_game")
+
+
+## Every refusal the check produces is something the client can word: a known
+## code, with arguments that pass the client's own checks.
+func test_every_incompatibility_is_a_message_the_client_can_word() -> void:
+	var cases := [
+		NetProtocol.incompatibility(NetProtocol.VERSION - 1, "x", NetProtocol.GAME_ID, true),
+		NetProtocol.incompatibility(NetProtocol.VERSION + 1, "x", NetProtocol.GAME_ID, false),
+		NetProtocol.incompatibility(NetProtocol.VERSION, "f".repeat(64),
+			NetProtocol.GAME_ID, false),
+		NetProtocol.incompatibility(NetProtocol.VERSION, "", NetProtocol.GAME_ID, true),
+		NetProtocol.incompatibility(NetProtocol.VERSION, "x", &"other", true),
+	]
+	for told: Dictionary in cases:
+		var code := NetText.code_of(told)
+		assert_str(String(code)).is_not_empty()
+		assert_bool(NetText.checked_args(code, told.get("args")) != null).is_true()
+
+
+## A refusal crosses as `code` + `args`, with the English kept under `reason` —
+## the key it has always had, so a client one protocol behind still reads why.
+func test_a_refusal_survives_the_handshake_encoding() -> void:
+	var refusal := NetText.make(&"name_length", {"min": 3, "max": 16})
+	var got := NetProtocol.decode(NetProtocol.encode({"t": NetProtocol.MSG_DENY,
+		"reason": NetText.english(refusal), "code": refusal["code"],
+		"args": refusal["args"]}))
+	assert_str(str(got.get("reason"))).is_equal("NAMES ARE BETWEEN 3 AND 16 CHARACTERS")
+	assert_str(String(NetText.code_of(got))).is_equal("name_length")
+	assert_bool(NetText.checked_args(&"name_length", got.get("args")) != null).is_true()
 
 
 # ── Encoding ────────────────────────────────────────────────────────────────

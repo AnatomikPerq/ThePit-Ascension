@@ -43,13 +43,14 @@ var best_ascent: float = 0.0
 
 
 ## Everything in one block of text, the way the end screen used to be handed it.
+## In the current language: the patterns are translated as they are filled.
 func as_text() -> String:
 	if watching:
-		return _with_headline("TIME %s" % time_text)
-	var text := "SCORE %d\nKILLS %d      MAX COMBO x%d\nDEPTH %d      TIME %s\n" % [
+		return _with_headline(tr("TIME %s") % time_text)
+	var text := tr("SCORE %d\nKILLS %d      MAX COMBO x%d\nDEPTH %d      TIME %s\n") % [
 		score, kills, max_combo, depth, time_text,
 	]
-	text += "NEW RECORD!" if new_record else "BEST %d" % best_score
+	text += tr("NEW RECORD!") if new_record else tr("BEST %d") % best_score
 	return _with_headline(text)
 
 

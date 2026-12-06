@@ -23,6 +23,7 @@ const LAST_SERVER_PATH := "user://thepit_server.cfg"
 @onready var connect_btn: Button = $UI/ConnectBtn
 @onready var status_label: Label = $UI/StatusLabel
 @onready var motd_label: Label = $UI/MotdLabel
+@onready var update_panel: UpdatePanel = $UI/UpdatePanel
 
 var _intent: StringName = NetProtocol.INTENT_GUEST
 
@@ -46,6 +47,9 @@ func _ready() -> void:
 	$UI/BackBtn.pressed.connect(_on_back)
 	Net.link.state_changed.connect(_on_link_state)
 	_pick(_intent)
+	# A remembered or picked server has everything but, on a first visit, a
+	# name — so that is where the keyboard starts until there is one.
+	UIFocus.give(name_edit if name_edit.text.strip_edges() == "" else connect_btn)
 
 
 func _exit_tree() -> void:
@@ -59,16 +63,24 @@ func _apply_prefill() -> void:
 	address_edit.text = prefill_address
 	port_edit.text = str(prefill_port if prefill_port > 0 else NetProtocol.DEFAULT_PORT)
 	if prefill_name != "":
+		# A server's name, not the game's words: a server called "BACK" must not
+		# be translated into the button it is not.
+		$UI/Title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		$UI/Title.text = prefill_name.to_upper()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
+	if UIFocus.recover(event, $UI, connect_btn):
+		return
 	if event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_on_back()
-	elif event.is_action_pressed(&"ui_accept") and not connect_btn.disabled:
+	# Only with nothing focused: a Button lets the accept it reacts to through,
+	# and BACK must not connect on its way out.
+	elif event.is_action_pressed(&"ui_accept") and not connect_btn.disabled \
+			and UIFocus.owner_of(self) == null:
 		get_viewport().set_input_as_handled()
 		_on_connect()
 
@@ -106,7 +118,7 @@ func _on_connect() -> void:
 		token_edit.text.strip_edges())
 	if err != OK:
 		connect_btn.disabled = false
-		_say("COULD NOT START CONNECTING (ERROR %d)" % err)
+		_say(tr("COULD NOT START CONNECTING (ERROR %d)") % err)
 
 
 func _on_link_state(state: int, message: String) -> void:
@@ -125,6 +137,13 @@ func _on_link_state(state: int, message: String) -> void:
 			# The server has now told us what it allows, so the form can stop
 			# offering what it does not.
 			_apply_server_rules()
+			# Refused for being a different build: the one question worth
+			# asking is whether a newer one exists. If it does, here is the
+			# button; if it does not, the SERVER is the one behind, and the
+			# line says that instead.
+			if Net.link.deny_code == &"protocol_mismatch" \
+					or Net.link.deny_code == &"content_mismatch":
+				update_panel.ask()
 		_:
 			pass
 

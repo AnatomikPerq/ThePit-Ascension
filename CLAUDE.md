@@ -22,7 +22,7 @@ it was meant. The inventory:
 > Spitter) · Cyn's 5 upgrades (double jump, sideways strike, shockwave, +1 HP,
 > air dash) · Tessa's 4 (sword slash, pistol, triple jump, air dash) · Uzi's 4
 > (railgun, double jump, +1 HP, air dash) · 1 built-in dash-down · 1 trampoline ·
-> 1 bomb · 1 oil canister · 2 platform kinds, both breakable · 6 set pieces ·
+> 1 bomb · 1 oil canister · 2 platform kinds, both breakable · 12 set pieces ·
 > 8 levels, each with a name · 1 world · no bosses.
 
 The **bomb** and the destruction mechanic were added on the owner's instruction
@@ -276,6 +276,68 @@ developer's proposals under the delegation, not his rulings, and the three
 things he had ruled on stay ruled. The roadmap is written in Russian because he
 is the one who has to read it and decide by it.
 
+### Stage 0 of the roadmap — delivery (December 2026)
+
+Started on his word on 7 December 2026 («начнём первый круг по роадмапу»), with
+how to work in the same message: the lead takes the hardest piece and runs
+agents on the rest. The stage's list is his, by approving the roadmap; the
+designs inside it are the lead developer's. Exactly one entry is game content,
+and it is the last:
+
+- **The game updates itself.** A released build asks one signed manifest
+  whether a newer build exists, downloads it when the player says so, and
+  installs it on the next start. Two decisions are worth naming. The private
+  key was never made by an agent: he created it himself on 7 December 2026 with
+  `tools/update/make_keys.sh`, and it lives outside the repository — a key that
+  can sign code for every installed copy is his to create and to keep. The
+  public half is in `data/update/channel.tres`; a channel with no key is a
+  channel that is OFF, never one that trusts everybody. And the launcher was
+  built twice: §4 says why.
+- **A gamepad.** Every action, the railgun aimed with the right stick, and every
+  hint on screen naming the button of whichever device was touched last. The
+  replicated fields did not change. Walking on a pad is always full speed — a
+  half-tilted stick would otherwise miss gaps sized for a keyboard.
+- **Russian and English**, switchable in settings, following the OS by default.
+  gettext, with the English text as the key, so no scene had to change to be
+  translated.
+- **What a server says to a player is a code** (protocol 5), worded on the
+  client in the client's language. It is here because of the line above: a
+  Russian menu that prints "CONTENT MISMATCH — THE SERVER IS RUNNING A
+  DIFFERENT BUILD" is half a translation.
+- **Every menu works without a mouse.** It had to, for the pad; the keyboard got
+  it for free. The rule that made it possible lives in one place (`UIFocus`,
+  `MenuPanel`), not in each screen.
+- **A feedback panel** on the main menu: which build this is, and three
+  buttons — report a problem, open the log folder, copy the build line. The
+  report carries the build and the machine's graphics, and nothing about the
+  person.
+- **Run reports, for a player who says yes** — his decision of 7 December 2026
+  («Включай»). When a run ends the game can tell the directory how it went:
+  the seed, the climber, how far, what ended it, what was offered at each
+  upgrade menu and what was taken. It exists for one reason, which is stage 1:
+  the roadmap gates that stage on "no upgrade taken in more than 60% or fewer
+  than 5% of offers", and a developer cannot measure that by playing his own
+  game. The question is asked once, the two answers are the same size, the
+  focus starts on the one that declines, and §4 says what a report may never
+  contain. `tools/telemetry_report.gd` is how it is read.
+- **A release script and a CI workflow.** `tools/release.sh` makes every
+  artifact from a clean copy of a commit and reads each one's log before it
+  calls it built; `.github/workflows/tests.yml` runs the suite on a push.
+- **Six more set pieces, to twelve** — Hourglass, Switchback, Eaves, Ladders,
+  Chasm, Gallery. The roadmap lists them for this stage because they cost no
+  drawing: a set piece is a string. Each asks for a way up none of the other
+  eleven does, and "is it fair" stopped being a paragraph in a doc comment: the
+  suite now flies every piece, mirrored and not, for every way of jumping on
+  the roster. Every seed builds a different pit than it did before.
+
+One debt was closed with it — a rival's dash-stomp on a dedicated server, §7.
+
+What is still his: keeping a copy of the signing key somewhere that is not this
+machine; playing it with a real pad; the Russian strings the translators
+flagged as doubtful (he has ruled on one — the Solver is «Солвер»); and a
+LICENSE file, which CONTRIBUTING.md now points at and the repository does not
+have.
+
 **Removing and fixing is encouraged.** That is the opposite side of the same rule.
 Crutches, dead code and bugs should go. What must not happen is new content sneaking in
 under the banner of a refactor.
@@ -307,19 +369,27 @@ widget, that widget belongs in a `.tscn`.
 ```
 src/       code by system (audio/, core/, entities/, world/, ui/, net/, fx/, defs/,
            server/ — the dedicated server, and server/commands/;
-           directory/ — the server list, its client and the LAN beacon)
+           directory/ — the server list, its client and the LAN beacon;
+           update/ — the build's identity and the self-updater;
+           telemetry/ — the run report: what is sent, and nothing else)
 scripts/   entity controllers and the older autoloads (Fx, Game, world, player, enemies)
 data/      .tres resources — the tuning surface
-           (audio/, animations/, characters/, enemies/, fx/, upgrades/, worlds/)
+           (audio/, animations/, characters/, enemies/, fx/, upgrades/, worlds/,
+           update/ — the channel: where a newer build is asked for, and its key)
 scenes/    .tscn by category (fx/, ui/, ui/server/, server/, entities at the top level)
 assets/    sprites/ (cyn/, tessa/, uzi/, src/), audio/ (+ CREDITS.md),
-           ui/ (the theme, fonts/, kit/, icons/), backdrop/, shaders/
+           ui/ (the theme, fonts/, kit/, icons/), backdrop/, shaders/,
+           i18n/ (one gettext file per area: ui, online, input, extras, update)
 test/      GdUnit4 suites
 tools/     headless probes, one-shot generators, the test harness
            art/ the Python generators the font, kit, icons, backdrop come from
            hooks/ what Claude Code runs after an edit · lib/ shared helpers
+           update/ the signing key, the manifest, the install test
+           release.sh + release/ every artifact from a clean copy of a commit
            setup_claude.sh brings the toolchain up on a fresh clone
-docs/      ARCHITECTURE, CONTENT, NETWORKING, SERVER, TESTING, ROADMAP
+docs/      ARCHITECTURE, CONTENT, NETWORKING, SERVER, TESTING, ROADMAP, RELEASE,
+           ART_TASKS, STORE_PAGE
+.github/   the CI workflow: the full suite on every push
 addons/    AsepriteWizard, gdUnit4, godot_mcp — committed, they are part of the project
 .claude/   settings.json, the PostToolUse hook wiring
 .mcp.json  the godot-mcp server entry, paths via ${VAR:-default}
@@ -389,7 +459,10 @@ origin of the numbers is traceable. They are not part of the build.
   silently double-spaces the text with no error anywhere. It cost an afternoon,
   twice. `.gitattributes` has said `eol=lf` all along; `check_conventions.sh` now
   checks the working tree too, because the files that broke it were written by
-  scripts that used the platform default.
+  scripts that used the platform default. Look for a carriage return with
+  `grep -U`: a plain grep on Windows opens the file as text, drops the `\r`
+  before matching and reports none — which is how one got past a check that
+  had "verified" it.
 - **A probe or a test never writes the player's files.** The save and the
   settings write themselves the moment they change — which is right for a
   player and means a suite that ends a run puts it on somebody's records, and a
@@ -409,6 +482,85 @@ origin of the numbers is traceable. They are not part of the build.
   two the other way round does not pair either. The dash-down box was silently
   doing nothing until `test/character_test.gd` measured its reach against a
   golem: 53 px (the body) instead of 57 (the box).
+- **A solo run opens no socket; a released build makes two requests, and each
+  has its own switch.** The rule above stands for the game and for every probe.
+  Outside a session a RELEASED build asks, from the main menu and once per
+  launch, whether a newer build exists (`Settings.check_updates`); and, only for
+  a player who was asked and answered yes, it sends one report when a run ends
+  (`Settings.share_runs`). Neither happens in a checkout, a test, a probe or a
+  server: `UpdateClient.wanted_here()` and `RunTelemetry.available()` are the
+  two gates, each takes the facts about the build as arguments so a suite can
+  say "even a released build" and still be told no, and `test/update_test.gd`
+  and `test/run_report_test.gd` pin exactly that.
+- **A run report is what `RunReport` says, and nothing else.** The one class is
+  the whole of what is sent and the whole of what the directory accepts, so
+  "what do you collect" is answered by reading its variables. No name, no
+  account, nothing that identifies a machine, an install or a person — and no
+  free text: every string comes from a fixed alphabet and a short length, so
+  there is nowhere for anything else to ride along, and
+  `test/run_report_test.gd` tries. The server never writes down the address a
+  report came from and stamps the DAY, not the time. Consent is never assumed:
+  the answer starts as "nobody has asked", closing the question without
+  choosing is NO, and a report that cannot be delivered is dropped rather than
+  kept. **A field added to `RunReport` changes three things together** — the
+  class, the list in that suite, and the sentence the consent panel shows — or
+  the game is collecting something it did not tell the player about.
+- **Nothing downloaded is read before the shipped key has vouched for it.**
+  Fetch, verify, THEN parse — in `UpdateClient`, and again in
+  `UpdateStore.staged()` every time a waiting build is looked at, because being
+  on disk is not being trusted. A pack is held to the size and SHA-256 inside
+  the signed manifest, and only a HIGHER build number is ever accepted, so a
+  replayed release cannot downgrade anybody. The private key is the owner's: it
+  lives outside the repository and nothing but `tools/update/*` ever reads it.
+- **An update is installed by the first line of game code, or not at all.**
+  The game ships as a program with its pack BESIDE it (`embed_pck=false` on
+  both game presets), and `UpdateBoot` — the first autoload — swaps that pack
+  for the verified download in its `_init`, starts the program again and
+  leaves. Only there: it is the one moment nothing has been loaded that the
+  swap could pull out from under. The copy is verified again where it now
+  lives, the old pack is kept until the new build has run for a moment, and a
+  build that keeps being started without getting that far is rolled back and
+  not offered again. Official release templates refuse `--main-pack`, which is
+  why it is a swap: the first design left the install untouched, passed every
+  test that did not export, and failed the one that did.
+  `tools/update/install_test.sh` is that test.
+- **A download is polled, never threaded.** A threaded `HTTPRequest` reads in
+  blocking mode and `cancel_request()` waits for its thread, so cancelling
+  against a server that has gone quiet freezes the game for as long as the
+  server stays quiet. The update probe found it by hanging. It is
+  `use_threads = false` with a large `download_chunk_size`.
+- **A string a player reads is English in the source, and translated by that
+  text.** gettext: `assets/i18n/*.ru.po`, the msgid is the English exactly as
+  shown. Plain text in a scene or a `.tres` translates itself. A string with a
+  value in it is `tr("BEST SCORE  %d") % n`, and is built again on
+  `NOTIFICATION_TRANSLATION_CHANGED`. A node showing DATA — a name, a seed, a
+  chat line — has auto-translation off, or a player called BACK gets
+  translated. One msgid has one translation across every file:
+  `test/i18n_test.gd` fails on a disagreement, and on a Control whose text has
+  no translation at all.
+- **Every dev-binary run speaks English, whatever the machine does.**
+  `locale/test.editor="en"` in `project.godot`. This machine's OS is Russian and
+  the suites assert English text; a test that wants Russian sets the locale
+  itself. An exported build starts in the OS language and then follows
+  `Settings.language`.
+- **What a server tells a player is a code, not a sentence.** `{code, args,
+  text}`, worded on the client by `NetText` in the client's language. The args
+  arrive from a machine the client did not choose to trust: they are checked by
+  type and length and only ever formatted through a template this build ships,
+  and an unknown code falls back to the capped English `text`. What an OPERATOR
+  wrote — a MOTD, a ban reason — is shown exactly as written. Logs and the
+  console stay English.
+- **A hint names the key of the device in the player's hands.** It is read
+  through `KeyNames` for `InputDevice`'s current device, and an upgrade names
+  its ACTION, never a key. A hint typed into a scene is wrong the day a pad is
+  plugged in.
+- **While more than one writer is in the tree, nobody runs the editor.** Any
+  editor-mode run — `--import` included — loads godot_mcp, which adds its
+  autoloads and calls `ProjectSettings.save()`: `project.godot` is rewritten
+  from the copy that run read at startup, and whatever anybody else wrote to it
+  in the meantime is silently gone. A new `class_name` is registered with
+  `bash tools/lib/refresh_classes.sh` instead, and new image or audio assets
+  wait for the one import at the end.
 
 ## 5. Verifying a change
 
@@ -434,8 +586,10 @@ bash tools/run_net_probe.sh                             # real host+client over 
 bash tools/run_server_probe.sh                          # real dedicated server + 2 clients, 2 rooms
 bash tools/run_roommate_probe.sh                        # real dedicated server + 2 clients, 1 room
 bash tools/run_directory_probe.sh                       # real directory + announcing server + browser
+bash tools/run_update_probe.sh                          # the updater against a real HTTP server on loopback
 godot --path . --fixed-fps 60 tools/visual_check.tscn -- out.png   # sprite gallery
 godot --path . tools/ui_check.tscn -- out_dir           # every UI surface, for eyeballing (advisory)
+godot --path . tools/i18n_check.tscn -- out_dir ru      # the same tour in another language (advisory)
 godot --path . --fixed-fps 60 tools/look_check.tscn -- out_dir [stage ...]   # how the pit looks (advisory)
 godot --headless --path . tools/look_check.tscn -- out_dir server   # the atmosphere on a server world
 godot --path . --fixed-fps 60 tools/gauge_probe.tscn    # the charge gauge's scale, measured (gate)
@@ -443,7 +597,19 @@ bash tools/check_conventions.sh                         # grep gates for the rul
 
 godot --headless --path . -s tools/world_balance.gd     # the pit level by level (advisory)
 godot --headless --path . -s tools/build_protocol_stamp.gd  # regenerate the build fingerprint
+
+godot --headless --path . -s tools/telemetry_report.gd -- <folder>  # what the run reports say (advisory)
+bash tools/lib/refresh_classes.sh                       # register a new class_name without the editor
+bash tools/update/install_test.sh                       # two real exports: is an update really installed (minutes)
+bash tools/release.sh <version>                         # every artifact, from a clean copy of a commit
 ```
+
+The last two are not in `run_tests.sh`: they export, which takes minutes and
+needs the export templates. `install_test` is the only thing that proves an
+exported game really replaces its own pack, comes up as the new build, and
+takes a build that will not start back out — run it before a release that
+touched `src/update` or the export presets. Cutting a release is
+[docs/RELEASE.md](docs/RELEASE.md).
 
 `world_balance` is a measuring stick, not a gate. Every ramp in `WorldProfile`
 is a lerp over ascent *progress*, so changing `level_count` restretches all of
@@ -809,9 +975,50 @@ trace of it anywhere was a line in the server's log:
   the client's own machine, and it fails on any "cannot see this node" line in
   any of the three logs — so the next refused RPC is a red probe rather than a
   line nobody reads.
-  Still open, and written down in docs/NETWORKING.md rather than guessed at: a
-  dash-stomp on a RIVAL's head in a race goes client to client, and clients on a
-  server are not connected to each other.
+  What that entry left open was closed in stage 0, below: a dash-stomp on a
+  RIVAL's head in a race went client to client, and clients on a server are not
+  connected to each other.
+
+Found and fixed during stage 0 of the roadmap (December 2026):
+
+- **On a dedicated server, a dash-stomp on a rival in a race took no heart.**
+  The attacker's machine told the victim's with `remote_hurt`, client to
+  client, and it went nowhere. It goes attacker → server → victim now
+  (`NetSession.to_owner` / `relay_to_owner`), the same shape as the two relays
+  above it, and the server passes it on only inside the room, in a race, at
+  most twice a second, and only when its own picture has the attacker over the
+  victim — a tripwire, logged, never a kick.
+  The probe for it was written wrong first, in the way this file already warns
+  about: it counted any lost heart, and with the fix turned off it PASSED,
+  because an enemy at the bottom of the pit took one. It counts only hearts
+  lost inside an RPC now, and it was run red before it was trusted green.
+- **A threaded `HTTPRequest` cannot be cancelled against a silent server** — it
+  reads in blocking mode and `cancel_request()` joins the thread. The update
+  probe hung on its "download stops arriving" case, which is exactly the case a
+  player on a bad connection would have hit as a frozen game. §4.
+- **The first update launcher could not have worked in any released build.** It
+  started the game again with `--main-pack`, and official release templates are
+  compiled to refuse that flag. Twenty-six unit cases and a network probe of
+  thirty-four checks were green; the first thing to run an EXPORT was not.
+  The suites tested what the code decided. Nothing had tested what the engine
+  would allow.
+- **Accept reached the screen under a focused button.** A Button reacts to
+  `ui_accept` and does not consume it, so with the focus on SETTINGS, Enter on
+  the main menu also started a run under the opening panel, and BACK on the
+  connect screen connected on its way out. A screen's accept shortcut only
+  fires when nothing holds the focus.
+- **`ui_cancel` on the main menu closed the game** — harmless on Esc, and on a
+  pad the button a thumb rests on. The first press points at QUIT; the second,
+  there, leaves.
+- **No `ui_*` action had a pad button.** A comment in `main_menu.gd` said a
+  gamepad worked. They are in `project.godot` now, with the stick left out of
+  the four directions on purpose: a held stick repeats, and focus would skip.
+- **Neither server preset could do a full export** — no texture format was
+  selected, and only `--export-pack` skips that check, which is the only reason
+  the server pack ever built. And the Windows server's console wrapper was set
+  to "debug only", so a release came out without `thepit-server.console.exe`.
+- **A carriage return got past a check that had looked for it.** A plain grep
+  on Windows drops `\r` before it matches. §4.
 
 ## 8. The server moves with the game
 
@@ -862,7 +1069,16 @@ by a player.
    field added to `PitServer._beacon_payload` belongs in `DirectoryClient.
    build_message` too, or a server will describe itself differently depending on
    how it was found.
-9. **Update [docs/SERVER.md](docs/SERVER.md)** if an operator would need to know.
+9. **Does the server say something to a player?** It is a `NetText` code: a
+   template in `TEMPLATES`, its args in `ARGS`, the Russian in
+   `assets/i18n/online.ru.po`. `test/net_text_test.gd` fails on a code that is
+   used and not in the catalogue, or in it and not translated.
+10. **Does it hurt a climber?** Pass a cause: `take_damage(amount, cause)`,
+    with an id from `HurtCause` — an enemy names itself from its stats file. A
+    hit with no cause is not counted at all, and a death by it reports no
+    cause: the run reports stop being able to say what the pit's new danger is
+    doing.
+11. **Update [docs/SERVER.md](docs/SERVER.md)** if an operator would need to know.
 
 ### What is deliberately NOT in the fingerprint
 

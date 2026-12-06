@@ -20,8 +20,9 @@ extends Node2D
 ##
 ## ## What is local and what is not
 ##
-## The cursor, the crosshair texture and reading the mouse happen only on the
-## machine steering this avatar. What crosses the wire is `aiming` and
+## The cursor, the crosshair texture and reading the mouse — or the right stick,
+## when a pad is in use (`aim_input`) — happen only on the machine steering this
+## avatar. What crosses the wire is `aiming` and
 ## `aim_angle` on the Player — two values, on-change — so a rival's gun points
 ## where they are pointing it rather than sitting stiffly along their facing.
 ##
@@ -146,6 +147,8 @@ func alt_pressed() -> void:
 	if not _armed:
 		return
 	var now := not _aiming()
+	if now and _is_mine() and aim_input() == Vector2.ZERO:
+		_aim_ahead_if_behind()
 	player.set(&"aiming", now)
 	Audio.play(stats.draw_sound if now else stats.stow_sound)
 	_show_cursor(now)
@@ -194,15 +197,42 @@ func spawn_shot(from: Vector2, angle: float) -> void:
 # ── Where the drawing is ────────────────────────────────────────────────────
 func _process(_delta: float) -> void:
 	if _is_mine() and _aiming():
-		var to_cursor := get_global_mouse_position() - _grip_position()
-		if to_cursor.length_squared() > 1.0:
-			player.set(&"aim_angle", to_cursor.angle())
+		var aim := aim_input()
+		if aim != Vector2.ZERO:
+			player.set(&"aim_angle", aim.angle())
 			# From the LATCH, not from the raw angle: she faces whichever way the
 			# gun is actually drawn.
-			player.set(&"facing_right", not _latch_mirror(to_cursor.angle()))
+			player.set(&"facing_right", not _latch_mirror(aim.angle()))
 		if bool(player.get(&"flying")) and Input.is_action_pressed("attack"):
 			_debug_stream()
 	_place()
+
+
+## Where this machine's player is asking the gun to point, as a direction from
+## the grip — or ZERO for "nowhere new", which leaves the aim where it was.
+##
+## With the mouse it is the cursor. With a pad it is the right stick, through
+## the aim_* actions so the dead zone is project.godot's; a stick at rest is
+## ZERO rather than "straight right", because letting go of the stick must not
+## swing the barrel round — the last aim stands. Only the input changes here:
+## what crosses the wire is still `aim_angle`, the same float either way.
+func aim_input() -> Vector2:
+	if DeviceTracker.pad_active():
+		return Input.get_vector(&"aim_left", &"aim_right", &"aim_up", &"aim_down")
+	var to_cursor := get_global_mouse_position() - _grip_position()
+	return to_cursor if to_cursor.length_squared() > 1.0 else Vector2.ZERO
+
+
+## Drawn on a pad with the stick at rest: keep the last aim if it is on the side
+## she is facing, otherwise point straight ahead. Without this a gun last aimed
+## right comes out of her back pointing right while she walks left — and since
+## she faces where she aims, it would spin her round on the spot.
+func _aim_ahead_if_behind() -> void:
+	var facing := bool(player.get(&"facing_right"))
+	var angle := float(player.get(&"aim_angle"))
+	if (cos(angle) >= 0.0) != facing:
+		player.set(&"aim_angle", 0.0 if facing else PI)
+	_mirrored = not facing
 
 
 ## Debug only, and only in FLIGHT: holding the trigger re-fires as fast as

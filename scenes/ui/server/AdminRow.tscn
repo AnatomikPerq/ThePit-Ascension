@@ -7,11 +7,13 @@ theme_override_constants/separation = 14
 script = ExtResource("1_script")
 
 [node name="Primary" type="Label" parent="."]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(280, 40)
 layout_mode = 2
 vertical_alignment = 1
 
 [node name="Secondary" type="Label" parent="."]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(360, 40)
 modulate = Color(1, 1, 1, 0.68)
 layout_mode = 2

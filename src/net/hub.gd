@@ -20,6 +20,8 @@ extends Node
 
 # ── Client-side state and signals ───────────────────────────────────────────
 signal welcomed(payload: Dictionary)
+## A notice or a kick reason arrives as a NetText message and is emitted already
+## worded in this machine's language — nothing listening has to know codes exist.
 signal notice(text: String)
 signal kicked(reason: String)
 signal rooms_changed(listing: Array)
@@ -83,14 +85,17 @@ func server_welcome(payload: Dictionary) -> void:
 	rooms_changed.emit(room_listing)
 
 
+## Untyped on purpose: what arrives is checked by NetText, not by the RPC layer,
+## so a malformed message is shown as its fallback instead of being an engine
+## error about a call nobody can see.
 @rpc("authority", "call_remote", "reliable")
-func server_notice(text: String) -> void:
-	notice.emit(text)
+func server_notice(message: Variant) -> void:
+	notice.emit(NetText.words(message))
 
 
 @rpc("authority", "call_remote", "reliable")
-func server_kicked(reason: String) -> void:
-	kicked.emit(reason)
+func server_kicked(message: Variant) -> void:
+	kicked.emit(NetText.words(message))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -196,8 +201,8 @@ func request_join(room_id: int, password: String, character: String) -> void:
 		return
 	var refusal := server.rooms.join(peer.peer_id, room_id, password,
 		StringName(character))
-	if refusal != "":
-		server.hub_notice(peer.peer_id, refusal.to_upper())
+	if not refusal.is_empty():
+		server.hub_notice(peer.peer_id, refusal)
 		return
 	server.broadcast_rooms()
 	server.chat.send_backlog(peer.peer_id, room_id)
@@ -210,34 +215,35 @@ func request_create(room_name: String, mode: int, seats: int, password: String,
 	if peer == null:
 		return
 	var refusal := _may_create(peer)
-	if refusal != "":
+	if not refusal.is_empty():
 		server.hub_notice(peer.peer_id, refusal)
 		return
 	var problem: Array = []
 	var room := server.rooms.open(room_name, clampi(mode, 0, 1),
 		peer.account.id, seats, password, problem)
 	if room == null:
-		server.hub_notice(peer.peer_id, str(problem[0]).to_upper() if not problem.is_empty()
-			else "COULD NOT OPEN THAT ROOM")
+		server.hub_notice(peer.peer_id, problem[0] if not problem.is_empty()
+			else NetText.make(&"room_open_failed"))
 		return
 	server.rooms.join(peer.peer_id, room.id, password, StringName(character))
 	server.broadcast_rooms()
 
 
-func _may_create(peer: ServerPeer) -> String:
+## A NetText message, or empty when this peer may open a room.
+func _may_create(peer: ServerPeer) -> Dictionary:
 	if not peer.may(Permissions.ROOM_CREATE):
-		return "YOU MAY NOT OPEN ROOMS HERE"
+		return NetText.make(&"may_not_open_rooms")
 	if not server.settings.get_bool("rooms/players_may_create") \
 			and not peer.may(Permissions.ROOM_CONFIGURE_ANY):
-		return "ONLY STAFF MAY OPEN ROOMS ON THIS SERVER"
+		return NetText.make(&"staff_open_rooms")
 	var owned := 0
 	for room_id in server.rooms.rooms:
 		if server.rooms.rooms[room_id].owner_id == peer.account.id:
 			owned += 1
 	if owned >= server.settings.get_int("rooms/rooms_per_player") \
 			and not peer.may(Permissions.ROOM_CONFIGURE_ANY):
-		return "YOU ALREADY HAVE A ROOM OPEN"
-	return ""
+		return NetText.make(&"room_already_open")
+	return {}
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -245,7 +251,7 @@ func request_leave() -> void:
 	var peer := _sender()
 	if peer == null:
 		return
-	server.rooms.leave(peer.peer_id, "")
+	server.rooms.leave(peer.peer_id)
 	rpc_id(peer.peer_id, &"room_left")
 	server.broadcast_rooms()
 
@@ -256,8 +262,8 @@ func request_character(character: String) -> void:
 	if peer == null:
 		return
 	var refusal := server.rooms.set_character(peer.peer_id, StringName(character))
-	if refusal != "":
-		server.hub_notice(peer.peer_id, refusal.to_upper())
+	if not refusal.is_empty():
+		server.hub_notice(peer.peer_id, refusal)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -266,8 +272,8 @@ func request_start() -> void:
 	if peer == null:
 		return
 	var refusal := server.rooms.start(peer.room_id, peer.peer_id)
-	if refusal != "":
-		server.hub_notice(peer.peer_id, refusal.to_upper())
+	if not refusal.is_empty():
+		server.hub_notice(peer.peer_id, refusal)
 	else:
 		server.broadcast_rooms()
 
@@ -278,8 +284,8 @@ func request_restart() -> void:
 	if peer == null:
 		return
 	var refusal := server.rooms.restart(peer.room_id, peer.peer_id)
-	if refusal != "":
-		server.hub_notice(peer.peer_id, refusal.to_upper())
+	if not refusal.is_empty():
+		server.hub_notice(peer.peer_id, refusal)
 	else:
 		server.broadcast_rooms()
 

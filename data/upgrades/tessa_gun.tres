@@ -11,4 +11,4 @@ title = "PISTOL"
 subtitle = "A shot straight out to the side"
 effect = 4
 icon = ExtResource("2_icon")
-key_hint = "RMB"
+action = &"attack_alt"

@@ -34,6 +34,15 @@ func fill(character: CharacterDef) -> void:
 	sprite.stop()
 
 
+## The name and the blurb are English and their labels translate them; the
+## record line and the unlock list are put together here, so a change of
+## language has to put them together again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and def != null and is_node_ready():
+		record_label.text = Game.record_of(def.id).line()
+		unlocks_label.text = _unlocks_text(def)
+
+
 func set_selected(on: bool) -> void:
 	selected_frame.visible = on
 	# The unpicked stand stands back rather than disappearing: you are choosing
@@ -57,7 +66,7 @@ func _unlocks_text(character: CharacterDef) -> String:
 	var lines: Array[String] = []
 	for upgrade in character.upgrades:
 		if upgrade != null:
-			lines.append(upgrade.title)
+			lines.append(tr(upgrade.title))
 	return "\n".join(lines) if not lines.is_empty() else "—"
 
 

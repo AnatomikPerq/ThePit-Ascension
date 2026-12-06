@@ -100,6 +100,14 @@ actions = Array[StringName]([&"attack_alt"])
 title = "SECOND WEAPON"
 note = "once unlocked — Tessa's pistol, Uzi's railgun out and away"
 
+[node name="Aim" parent="Frame/Box/Rows" instance=ExtResource("3_row")]
+layout_mode = 2
+size_flags_horizontal = 3
+actions = Array[StringName]([&"aim_up", &"aim_left", &"aim_down", &"aim_right"])
+title = "AIM THE RAILGUN"
+note = "on a gamepad — the mouse aims it otherwise"
+together = true
+
 [node name="Shockwave" parent="Frame/Box/Rows" instance=ExtResource("3_row")]
 layout_mode = 2
 size_flags_horizontal = 3

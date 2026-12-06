@@ -59,6 +59,9 @@ bash tools/run_roommate_probe.sh "$GODOT" | tail -1 || fail=1
 step "directory probe (a directory + an announcing server + a real browser)"
 bash tools/run_directory_probe.sh "$GODOT" | tail -1 || fail=1
 
+step "update probe (the updater against a real HTTP server on loopback)"
+bash tools/run_update_probe.sh "$GODOT" | tail -1 || fail=1
+
 step "conventions"
 bash tools/check_conventions.sh || fail=1
 

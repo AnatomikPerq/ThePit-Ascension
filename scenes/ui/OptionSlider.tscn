@@ -22,6 +22,7 @@ max_value = 1.0
 step = 0.05
 
 [node name="Value" type="Label" parent="."]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(96, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24

@@ -15,6 +15,10 @@ extends VBoxContainer
 ## these through fill() instead.
 @export var icon_texture: Texture2D
 @export var key_text: String = ""
+## The InputMap action the chip stands for. When set it wins over `key_text`:
+## the cap is read through KeyNames and redrawn when the player picks up the
+## other device, so the dive says "S" at the keyboard and "LS ↓" on a pad.
+@export var action: StringName = &""
 
 ## The `UpgradeDef.Effect` this chip reports the cooldown of, or -1 for a chip
 ## that has none to report.
@@ -31,6 +35,7 @@ var _cooling: bool = false
 
 func _ready() -> void:
 	fill(icon_texture, key_text)
+	DeviceTracker.watch(_on_device_changed)
 
 
 ## What it shows. An empty `key` means the upgrade is passive — an extra jump —
@@ -39,8 +44,17 @@ func fill(texture: Texture2D, key: String) -> void:
 	icon_texture = texture
 	key_text = key
 	icon.texture = texture
+	_show_key()
+
+
+func _show_key() -> void:
+	var key := KeyNames.hint(action) if action != &"" else key_text
 	key_label.text = key
 	key_cap.visible = key != ""
+
+
+func _on_device_changed(_pad: bool) -> void:
+	_show_key()
 
 
 ## 1.0 just used, 0.0 ready. The frame it comes back is worth a beat: that is

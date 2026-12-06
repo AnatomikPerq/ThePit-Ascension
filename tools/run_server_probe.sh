@@ -27,7 +27,14 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-GODOT="${1:-${GODOT:-godot}}"
+# Run by hand, nobody has said which Godot: find one the way run_tests.sh does,
+# instead of failing on a `godot` that is not on this machine's PATH.
+if [ -n "${1:-}" ]; then
+  GODOT="$1"
+elif [ -z "${GODOT:-}" ]; then
+  source tools/lib/find_godot.sh
+  GODOT="$(find_godot)" || { echo "FAIL: no Godot found — see tools/setup_claude.sh"; exit 1; }
+fi
 PORT=25901
 DATA=".probe-server-data"
 SRV_LOG=$(mktemp); A_LOG=$(mktemp); B_LOG=$(mktemp)

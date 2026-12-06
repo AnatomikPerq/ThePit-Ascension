@@ -50,6 +50,9 @@ const LEVEL_TICK_COLOR := Color(0.75, 0.62, 0.5, 0.55)
 
 var _max_health: int = 0
 var _health: int = 0
+## The level line's two numbers, kept to format it again in another language.
+var _level: int = 0
+var _level_total: int = 0
 var _score_tween: Tween
 var _combo_tween: Tween
 ## The chips that report a cooldown, i.e. everything but the built-in dive.
@@ -110,17 +113,30 @@ func _refresh_danger() -> void:
 
 
 # ── Words in the middle of the screen ───────────────────────────────────────
+## `text` is English or already translated: a plain line is looked up by the
+## label itself, and a caller that formats a number into one translates the
+## pattern first.
 func show_notification(text: String) -> void:
 	notif_label.text = text
 	notify_anim.stop()
 	notify_anim.play(&"notify")
 
 
+## The level line is the one corner formatted here that stays on screen; the
+## language can change under the pause overlay, so it is formatted again. The
+## level's name is English in the theme and its label translates it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _level_total > 0:
+		level_label.text = tr("LEVEL %d / %d") % [_level, _level_total]
+
+
 ## The local climber has crossed into a level. `title` is that level's name from
 ## the WorldTheme and may be empty. World calls this once at the start of a run
 ## (level 1) and again at every divider.
 func show_level_banner(level: int, total: int, title: String) -> void:
-	level_label.text = "LEVEL %d / %d" % [level, total]
+	_level = level
+	_level_total = total
+	level_label.text = tr("LEVEL %d / %d") % [level, total]
 	level_title.text = title
 	level_title.visible = title != ""
 	banner.announce(level, total, title)
@@ -136,6 +152,7 @@ func ability_unlocked(def: UpgradeDef) -> void:
 	var chip: AbilityChip = CHIP_SCENE.instantiate()
 	chip.icon_texture = def.icon
 	chip.key_text = def.key_hint
+	chip.action = def.action # so the cap follows the device in the player's hands
 	chip.effect = def.effect
 	chips.add_child(chip)
 	# Before the charge gauge, which is wide and reads as the end of the row.

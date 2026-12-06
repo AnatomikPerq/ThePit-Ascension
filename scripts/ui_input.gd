@@ -64,7 +64,9 @@ func _resolve(event: InputEvent) -> Callable:
 		for i in UPGRADE_ACTIONS.size():
 			if event.is_action_pressed(UPGRADE_ACTIONS[i]):
 				# NOTE: upgrade_1..3 share their keys with the `attack` and
-				# `shockwave` gameplay actions (Z and C). set_input_as_handled()
+				# `shockwave` gameplay actions (Z and C) — and on a pad with
+				# attack, attack_alt and shockwave (X, Y, B), the only buttons
+				# left that are not A, which already takes the focused card. set_input_as_handled()
 				# does not retract the Input singleton's action state, so the
 				# same press can still be seen by the player on the frame the
 				# menu closes. Pre-existing; left alone deliberately, because

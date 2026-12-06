@@ -33,11 +33,13 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="ServerLabel" type="Label" parent="UI/Header"]
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Heading"
 
 [node name="AccountLabel" type="Label" parent="UI/Header"]
+auto_translate_mode = 2
 modulate = Color(1, 1, 1, 0.75)
 layout_mode = 2
 vertical_alignment = 1
@@ -51,6 +53,7 @@ visible = false
 [node name="LeaveServerBtn" type="Button" parent="UI/Header"]
 custom_minimum_size = Vector2(190, 46)
 layout_mode = 2
+focus_neighbor_bottom = NodePath("../../Body/Right/ChatInput")
 text = "DISCONNECT"
 
 [node name="Body" type="HBoxContainer" parent="UI"]
@@ -81,6 +84,7 @@ text = "No rooms are open yet. Make one below."
 [node name="Scroll" type="ScrollContainer" parent="UI/Body/Left/Browser"]
 layout_mode = 2
 size_flags_vertical = 3
+follow_focus = true
 
 [node name="RoomList" type="VBoxContainer" parent="UI/Body/Left/Browser/Scroll"]
 layout_mode = 2
@@ -147,6 +151,7 @@ theme_override_constants/separation = 12
 visible = false
 
 [node name="RoomTitle" type="Label" parent="UI/Body/Left/RoomPanel"]
+auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Heading"
 
@@ -156,6 +161,7 @@ theme_type_variation = &"Hint"
 text = "IN THIS ROOM"
 
 [node name="Members" type="Label" parent="UI/Body/Left/RoomPanel"]
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
@@ -165,6 +171,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="CharacterBtn" type="Button" parent="UI/Body/Left/RoomPanel/Controls"]
+auto_translate_mode = 2
 custom_minimum_size = Vector2(300, 52)
 layout_mode = 2
 text = "CHARACTER"
@@ -196,6 +203,7 @@ theme_type_variation = &"Hint"
 text = "CHAT   —   a line starting with / is a command"
 
 [node name="ChatLog" type="RichTextLabel" parent="UI/Body/Right"]
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
@@ -205,6 +213,8 @@ scroll_following = true
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 max_length = 200
+keep_editing_on_text_submit = true
+focus_neighbor_top = NodePath("../../../Header/LeaveServerBtn")
 
 [node name="StatusLabel" type="Label" parent="UI"]
 layout_mode = 2

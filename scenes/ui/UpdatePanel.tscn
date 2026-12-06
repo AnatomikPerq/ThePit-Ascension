@@ -1,0 +1,40 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/update_panel.gd" id="1_script"]
+[ext_resource type="Theme" path="res://assets/ui/pit_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/update/update_client.gd" id="3_client"]
+
+[node name="UpdatePanel" type="PanelContainer"]
+process_mode = 3
+visible = false
+theme = ExtResource("2_theme")
+theme_type_variation = &"InsetPanel"
+script = ExtResource("1_script")
+
+[node name="Client" type="Node" parent="."]
+script = ExtResource("3_client")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Message" type="Label" parent="Row"]
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "UPDATE"
+vertical_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="Row"]
+visible = false
+custom_minimum_size = Vector2(160, 16)
+layout_mode = 2
+size_flags_vertical = 4
+show_percentage = false
+
+[node name="Action" type="Button" parent="Row"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "UPDATE"

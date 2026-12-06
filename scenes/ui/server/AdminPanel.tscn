@@ -36,6 +36,7 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Panel/Layout/Head"]
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Heading"
@@ -44,17 +45,21 @@ text = "SERVER"
 [node name="FilterEdit" type="LineEdit" parent="Panel/Layout/Head"]
 custom_minimum_size = Vector2(280, 44)
 layout_mode = 2
+focus_neighbor_right = NodePath("../RefreshBtn")
 placeholder_text = "filter"
 
 [node name="RefreshBtn" type="Button" parent="Panel/Layout/Head"]
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
+focus_neighbor_left = NodePath("../FilterEdit")
+focus_neighbor_right = NodePath("../CloseBtn")
 theme_type_variation = &"SmallButton"
 text = "REFRESH"
 
 [node name="CloseBtn" type="Button" parent="Panel/Layout/Head"]
 custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
+focus_neighbor_left = NodePath("../RefreshBtn")
 theme_type_variation = &"SmallButton"
 text = "CLOSE  (ESC)"
 
@@ -71,6 +76,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout/Tabs/OVERVIEW"]
 layout_mode = 2
+follow_focus = true
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Layout/Tabs/OVERVIEW/Scroll"]
 layout_mode = 2
@@ -86,6 +92,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout/Tabs/PLAYERS"]
 layout_mode = 2
+follow_focus = true
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Layout/Tabs/PLAYERS/Scroll"]
 layout_mode = 2
@@ -101,6 +108,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout/Tabs/ROOMS"]
 layout_mode = 2
+follow_focus = true
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Layout/Tabs/ROOMS/Scroll"]
 layout_mode = 2
@@ -116,6 +124,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout/Tabs/SETTINGS"]
 layout_mode = 2
+follow_focus = true
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Layout/Tabs/SETTINGS/Scroll"]
 layout_mode = 2
@@ -131,6 +140,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout/Tabs/BANS"]
 layout_mode = 2
+follow_focus = true
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Layout/Tabs/BANS/Scroll"]
 layout_mode = 2
@@ -146,6 +156,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Scroll" type="ScrollContainer" parent="Panel/Layout/Tabs/ACCOUNTS"]
 layout_mode = 2
+follow_focus = true
 
 [node name="Rows" type="VBoxContainer" parent="Panel/Layout/Tabs/ACCOUNTS/Scroll"]
 layout_mode = 2
@@ -157,6 +168,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="Log" type="RichTextLabel" parent="Panel/Layout/Tabs/CONSOLE"]
+auto_translate_mode = 2
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
