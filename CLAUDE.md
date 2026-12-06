@@ -258,6 +258,24 @@ characters, mouse control — is still a **specification for extensibility, not 
 work order**. The measure of this codebase is that those things would be easy to
 add, not that they exist.
 
+### The roadmap of 7 December 2026
+
+He asked for the game to become «что-то глобальное, а не простой вертикальный
+платформер» and approved a two-year direction: seven stages in order, and four
+forks settled the way [docs/ROADMAP.md](docs/ROADMAP.md) records them. In the
+same message he asked for more content in it («добавим ещё контента и
+расширение игры»), and the detailed version was written to that.
+
+What it changes: the list in the paragraph above is now *scheduled* — worlds,
+bosses and new climbers each have a stage. What it does not change: **the
+roadmap puts nothing in.** A thing becomes content when its stage is started
+with him, and it is entered in the inventory at the top of this section, with
+its reason, on the day it lands — exactly as before. The specific things the
+roadmap names (which enemy, which world rule, which climber) are the lead
+developer's proposals under the delegation, not his rulings, and the three
+things he had ruled on stay ruled. The roadmap is written in Russian because he
+is the one who has to read it and decide by it.
+
 **Removing and fixing is encouraged.** That is the opposite side of the same rule.
 Crutches, dead code and bugs should go. What must not happen is new content sneaking in
 under the banner of a refactor.
@@ -301,7 +319,7 @@ tools/     headless probes, one-shot generators, the test harness
            art/ the Python generators the font, kit, icons, backdrop come from
            hooks/ what Claude Code runs after an edit · lib/ shared helpers
            setup_claude.sh brings the toolchain up on a fresh clone
-docs/      ARCHITECTURE, CONTENT, NETWORKING, SERVER, TESTING
+docs/      ARCHITECTURE, CONTENT, NETWORKING, SERVER, TESTING, ROADMAP
 addons/    AsepriteWizard, gdUnit4, godot_mcp — committed, they are part of the project
 .claude/   settings.json, the PostToolUse hook wiring
 .mcp.json  the godot-mcp server entry, paths via ${VAR:-default}
