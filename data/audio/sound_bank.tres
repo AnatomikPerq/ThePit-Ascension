@@ -22,6 +22,12 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/blast_close.ogg" id="20_7h2cj"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/rubble.ogg" id="21_nkhbh"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/click.ogg" id="22_gul8s"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/sword.ogg" id="23_sword"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/pistol.ogg" id="24_pistol"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rail_draw.ogg" id="25_rdraw"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rail_stow.ogg" id="26_rstow"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rail_fire.ogg" id="27_rfire"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/rail_impact.ogg" id="28_rimpact"]
 
 [sub_resource type="Resource" id="Resource_fr0a0"]
 resource_name = "jump"
@@ -189,6 +195,52 @@ volume_db = -8.0
 pitch_min = 1.2
 pitch_max = 1.2
 
+[sub_resource type="Resource" id="Resource_sword"]
+resource_name = "sword"
+script = ExtResource("3_uw11l")
+stream = ExtResource("23_sword")
+volume_db = -10.0
+pitch_min = 0.9
+pitch_max = 1.1
+
+[sub_resource type="Resource" id="Resource_pistol"]
+resource_name = "pistol"
+script = ExtResource("3_uw11l")
+stream = ExtResource("24_pistol")
+volume_db = -10.0
+pitch_min = 0.95
+pitch_max = 1.05
+
+[sub_resource type="Resource" id="Resource_rdraw"]
+resource_name = "rail_draw"
+script = ExtResource("3_uw11l")
+stream = ExtResource("25_rdraw")
+volume_db = -10.0
+
+[sub_resource type="Resource" id="Resource_rstow"]
+resource_name = "rail_stow"
+script = ExtResource("3_uw11l")
+stream = ExtResource("26_rstow")
+volume_db = -8.0
+
+[sub_resource type="Resource" id="Resource_rfire"]
+resource_name = "rail_fire"
+script = ExtResource("3_uw11l")
+stream = ExtResource("27_rfire")
+volume_db = -6.0
+pitch_min = 0.95
+pitch_max = 1.05
+
+[sub_resource type="Resource" id="Resource_rimpact"]
+resource_name = "rail_impact"
+script = ExtResource("3_uw11l")
+stream = ExtResource("28_rimpact")
+volume_db = -6.0
+pitch_min = 0.9
+pitch_max = 1.1
+positional = true
+max_distance = 2400.0
+
 [resource]
 script = ExtResource("2_lqsaf")
 sounds = Dictionary[StringName, ExtResource("3_uw11l")]({
@@ -204,10 +256,16 @@ sounds = Dictionary[StringName, ExtResource("3_uw11l")]({
 &"jump": SubResource("Resource_fr0a0"),
 &"kill": SubResource("Resource_hp3oj"),
 &"land": SubResource("Resource_1s214"),
+&"pistol": SubResource("Resource_pistol"),
+&"rail_draw": SubResource("Resource_rdraw"),
+&"rail_fire": SubResource("Resource_rfire"),
+&"rail_impact": SubResource("Resource_rimpact"),
+&"rail_stow": SubResource("Resource_rstow"),
 &"rubble": SubResource("Resource_vmhwh"),
 &"shockwave": SubResource("Resource_jja0c"),
 &"stomp": SubResource("Resource_jk2hk"),
 &"strike": SubResource("Resource_u7lm5"),
+&"sword": SubResource("Resource_sword"),
 &"thud": SubResource("Resource_m2paq"),
 &"ui_click": SubResource("Resource_pldpc"),
 &"ui_confirm": SubResource("Resource_yp0eu"),

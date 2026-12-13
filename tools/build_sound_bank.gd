@@ -61,6 +61,17 @@ const ENTRIES: Array = [
 	["ui_click", "click.ogg", -8.0, 1.0, 1.0, "UI", false, 0.0],
 	["ui_confirm", "click.ogg", -6.0, 1.0, 1.0, "UI", false, 0.0],
 	["zone", "click.ogg", -8.0, 1.2, 1.2, "SFX", false, 0.0],
+	# Tessa's blade and pistol. Hers, so flat — the swing and the plunge share
+	# `sword`, as they share the cooldown.
+	["sword", "sword.ogg", -10.0, 0.9, 1.1, "SFX", false, 0.0],
+	["pistol", "pistol.ogg", -10.0, 0.95, 1.05, "SFX", false, 0.0],
+	# Uzi's railgun. Draw, stow and the shot are her gun on her machine; the
+	# impact is where the beam ends, out in the pit, and every machine hears it
+	# at the distance its own camera earns.
+	["rail_draw", "rail_draw.ogg", -10.0, 1.0, 1.0, "SFX", false, 0.0],
+	["rail_stow", "rail_stow.ogg", -8.0, 1.0, 1.0, "SFX", false, 0.0],
+	["rail_fire", "rail_fire.ogg", -6.0, 0.95, 1.05, "SFX", false, 0.0],
+	["rail_impact", "rail_impact.ogg", -6.0, 0.9, 1.1, "SFX", true, 2400.0],
 ]
 
 

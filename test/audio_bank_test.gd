@@ -12,13 +12,15 @@ const REQUIRED_IDS: Array[StringName] = [
 	&"strike", &"shockwave", &"bounce", &"thud", &"upgrade", &"heal",
 	&"die", &"win", &"ui_click", &"ui_confirm", &"zone",
 	&"blast", &"blast_close", &"rubble", &"bomb_hit",
+	# Read off CharacterDef / RailgunStats rather than written at the call site.
+	&"sword", &"pistol", &"rail_draw", &"rail_stow", &"rail_fire", &"rail_impact",
 ]
 
 ## Sounds that happened at a place in the pit. Every machine plays these from
 ## one replicated event, so they must fade with distance — otherwise a bomb
 ## eight levels up is as loud as one under your feet.
 const POSITIONAL_IDS: Array[StringName] = [
-	&"kill", &"thud", &"die", &"blast", &"rubble", &"bomb_hit",
+	&"kill", &"thud", &"die", &"blast", &"rubble", &"bomb_hit", &"rail_impact",
 ]
 
 ## Sounds that belong to YOUR avatar, or to the UI. These are flat on purpose,
@@ -32,6 +34,7 @@ const PRIVATE_IDS: Array[StringName] = [
 	&"jump", &"double_jump", &"land", &"stomp", &"hurt", &"crush",
 	&"strike", &"shockwave", &"bounce", &"heal", &"upgrade", &"win", &"zone",
 	&"ui_click", &"ui_confirm", &"blast_close",
+	&"sword", &"pistol", &"rail_draw", &"rail_stow", &"rail_fire",
 ]
 
 var bank: SoundBank

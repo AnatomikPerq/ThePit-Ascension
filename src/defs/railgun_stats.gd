@@ -133,9 +133,9 @@ extends Resource
 ## Taking it off her back and putting it back. These are StringNames into the
 ## SoundBank rather than streams, so giving the railgun its own recordings later
 ## is three words in this file and no code at all.
-@export var draw_sound: StringName = &"upgrade"
-@export var stow_sound: StringName = &"ui_click"
+@export var draw_sound: StringName = &"rail_draw"
+@export var stow_sound: StringName = &"rail_stow"
 ## The shot. Played by the firing machine only — it is one avatar's gun.
-@export var fire_sound: StringName = &"shockwave"
+@export var fire_sound: StringName = &"rail_fire"
 ## Where the beam ends, out in the pit. Positional.
-@export var impact_sound: StringName = &"bomb_hit"
+@export var impact_sound: StringName = &"rail_impact"

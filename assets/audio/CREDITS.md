@@ -31,6 +31,12 @@ source pack.
 | `blast.ogg` | a bomb going off | Kenney — Sci-fi Sounds | `explosionCrunch_000.ogg` |
 | `blast_close.ogg` | a bomb going off against **your** body | Kenney — Sci-fi Sounds | `lowFrequency_explosion_000.ogg` |
 | `rubble.ogg` | a platform coming apart | Kenney — Impact Sounds | `impactMining_000.ogg` |
+| `sword.ogg` | Tessa's sword: the swing and the plunge | Kenney — RPG Audio | `knifeSlice.ogg` |
+| `pistol.ogg` | Tessa's pistol shot | Kenney — Sci-fi Sounds | `laserSmall_000.ogg` |
+| `rail_draw.ogg` | Uzi takes the railgun off her back | Kenney — Digital Audio | `highUp.ogg` |
+| `rail_stow.ogg` | Uzi puts the railgun back | Kenney — RPG Audio | `metalLatch.ogg` |
+| `rail_fire.ogg` | the railgun shot, and the held beam starting | Kenney — Sci-fi Sounds | `laserLarge_000.ogg` |
+| `rail_impact.ogg` | where the rail beam ends, out in the pit | Kenney — Sci-fi Sounds | `impactMetal_000.ogg` |
 
 Three ids share `stomp.ogg` and `click.ogg` between them; see the table in
 `tools/build_sound_bank.gd`. `bomb_hit` — a fist on a bomb's shell — is
@@ -46,10 +52,11 @@ questions:
   further away you are. In 2D the listener is the active `Camera2D`, which in a
   session is each machine's own camera on its own avatar — so distance works in
   multiplayer with nothing about volume crossing the wire. `kill`, `thud`, `die`,
-  `blast`, `rubble` and `bomb_hit` are positional.
+  `blast`, `rubble`, `bomb_hit` and `rail_impact` are positional.
 - **Who plays it at all** — that is behaviour, not data, and it lives at the call
   site. Everything that belongs to *your* avatar (jump, land, hurt, crush,
-  strike, shockwave, stomp, bounce) plays only on the machine steering it. A
+  strike, shockwave, stomp, bounce, Tessa's sword and pistol, Uzi's railgun
+  being drawn, stowed and fired) plays only on the machine steering it. A
   lobby does not hear everybody else's footsteps.
 
 `test/audio_bank_test.gd` pins both lists, and fails if a new sound belongs to
@@ -64,7 +71,8 @@ neither.
 ## Sources
 
 - Kenney — <https://kenney.nl/assets/category:Audio> — all packs CC0.
-  Packs used: Digital Audio, Impact Sounds, Sci-fi Sounds, Interface Sounds, Music Jingles.
+  Packs used: Digital Audio, Impact Sounds, Sci-fi Sounds, Interface Sounds, Music Jingles,
+  RPG Audio.
 - OpenGameArt — <https://opengameart.org/> — CC0 filter.
 
 ## Why these files exist
